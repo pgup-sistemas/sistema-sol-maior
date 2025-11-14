@@ -1,0 +1,1788 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "SolMaior Music School Management API",
+    "description": "Comprehensive API for managing music school operations including scheduling, communication, reports, files, and public portal functionality",
+    "version": "1.0.0",
+    "contact": {
+      "name": "API Support",
+      "email": "api-support@solmaior.com"
+    },
+    "license": {
+      "name": "MIT",
+      "url": "https://opensource.org/licenses/MIT"
+    }
+  },
+  "servers": [
+    {
+      "url": "https://api.solmaior.com/api/v1",
+      "description": "Production server"
+    },
+    {
+      "url": "https://staging-api.solmaior.com/api/v1",
+      "description": "Staging server"
+    },
+    {
+      "url": "http://localhost:5000/api/v1",
+      "description": "Development server"
+    }
+  ],
+  "paths": {
+    "/schedule/calendar-events": {
+      "post": {
+        "tags": ["Schedule"],
+        "summary": "Create calendar event",
+        "description": "Create a new calendar event in the system",
+        "security": [{"bearerAuth": []}],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CalendarEventCreate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Event created successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CalendarEvent"
+                }
+              }
+            }
+          },
+          "400": {"$ref": "#/components/responses/BadRequest"},
+          "401": {"$ref": "#/components/responses/Unauthorized"},
+          "422": {"$ref": "#/components/responses/UnprocessableEntity"}
+        }
+      },
+      "get": {
+        "tags": ["Schedule"],
+        "summary": "Get calendar events",
+        "description": "Retrieve paginated list of calendar events with optional filtering",
+        "security": [{"bearerAuth": []}],
+        "parameters": [
+          {"$ref": "#/components/parameters/Page"},
+          {"$ref": "#/components/parameters/PageSize"},
+          {"$ref": "#/components/parameters/TeacherId"},
+          {"$ref": "#/components/parameters/StudentId"},
+          {"$ref": "#/components/parameters/CourseId"},
+          {"$ref": "#/components/parameters/RoomId"},
+          {"$ref": "#/components/parameters/EventType"},
+          {"$ref": "#/components/parameters/EventStatus"},
+          {"$ref": "#/components/Parameters/StartDate"},
+          {"$ref": "#/components/Parameters/EndDate"}
+        ],
+        "responses": {
+          "200": {
+            "description": "Events retrieved successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "events": {
+                      "type": "array",
+                      "items": {"$ref": "#/components/schemas/CalendarEvent"}
+                    },
+                    "pagination": {"$ref": "#/components/schemas/Pagination"}
+                  }
+                }
+              }
+            }
+          },
+          "401": {"$ref": "#/components/responses/Unauthorized"}
+        }
+      }
+    },
+    "/schedule/calendar-events/{event_id}": {
+      "get": {
+        "tags": ["Schedule"],
+        "summary": "Get calendar event by ID",
+        "description": "Retrieve a specific calendar event by its ID",
+        "security": [{"bearerAuth": []}],
+        "parameters": [
+          {"$ref": "#/components/parameters/EventId"}
+        ],
+        "responses": {
+          "200": {
+            "description": "Event retrieved successfully",
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/CalendarEvent"}
+              }
+            }
+          },
+          "404": {"$ref": "#/components/responses/NotFound"},
+          "401": {"$ref": "#/components/responses/Unauthorized"}
+        }
+      },
+      "put": {
+        "tags": ["Schedule"],
+        "summary": "Update calendar event",
+        "description": "Update an existing calendar event",
+        "security": [{"bearerAuth": []}],
+        "parameters": [
+          {"$ref": "#/components/parameters/EventId"}
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {"$ref": "#/components/schemas/CalendarEventUpdate"}
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Event updated successfully",
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/CalendarEvent"}
+              }
+            }
+          },
+          "404": {"$ref": "#/components/responses/NotFound"},
+          "400": {"$ref": "#/components/responses/BadRequest"},
+          "401": {"$ref": "#/components/responses/Unauthorized"},
+          "422": {"$ref": "#/components/responses/UnprocessableEntity"}
+        }
+      },
+      "delete": {
+        "tags": ["Schedule"],
+        "summary": "Delete calendar event",
+        "description": "Delete a calendar event from the system",
+        "security": [{"bearerAuth": []}],
+        "parameters": [
+          {"$ref": "#/components/parameters/EventId"}
+        ],
+        "responses": {
+          "200": {
+            "description": "Event deleted successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": {"type": "string", "example": "Calendar event deleted successfully"}
+                  }
+                }
+              }
+            }
+          },
+          "404": {"$ref": "#/components/responses/NotFound"},
+          "401": {"$ref": "#/components/responses/Unauthorized"}
+        }
+      }
+    },
+    "/schedule/calendar-events/conflicts": {
+      "get": {
+        "tags": ["Schedule"],
+        "summary": "Check event conflicts",
+        "description": "Check for scheduling conflicts for a given time period and resources",
+        "security": [{"bearerAuth": []}],
+        "parameters": [
+          {"$ref": "#/components/parameters/TeacherId"},
+          {"$ref": "#/components/parameters/StudentId"},
+          {"$ref": "#/components/parameters/RoomId"},
+          {"$ref": "#/components/Parameters/StartTime"},
+          {"$ref": "#/components/Parameters/EndTime"}
+        ],
+        "responses": {
+          "200": {
+            "description": "Conflict check completed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "conflicts": {
+                      "type": "array",
+                      "items": {"$ref": "#/components/schemas/EventConflict"}
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {"$ref": "#/components/responses/Unauthorized"}
+        }
+      }
+    },
+    "/schedule/availability": {
+      "post": {
+        "tags": ["Schedule"],
+        "summary": "Create availability",
+        "description": "Create availability for teachers or rooms",
+        "security": [{"bearerAuth": []}],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {"$ref": "#/components/schemas/AvailabilityCreate"}
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Availability created successfully",
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/Availability"}
+              }
+            }
+          },
+          "400": {"$ref": "#/components/responses/BadRequest"},
+          "401": {"$ref": "#/components/responses/Unauthorized"},
+          "422": {"$ref": "#/components/responses/UnprocessableEntity"}
+        }
+      },
+      "get": {
+        "tags": ["Schedule"],
+        "summary": "Get availability",
+        "description": "Retrieve availability with optional filtering",
+        "security": [{"bearerAuth": []}],
+        "parameters": [
+          {"$ref": "#/components/parameters/ResourceType"},
+          {"$ref": "#/components/parameters/ResourceId"},
+          {"$ref": "#/components/parameters/DayOfWeek"},
+          {"$ref": "#/components/parameters/IsAvailable"}
+        ],
+        "responses": {
+          "200": {
+            "description": "Availability retrieved successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "availability": {
+                      "type": "array",
+                      "items": {"$ref": "#/components/schemas/Availability"}
+                    },
+                    "pagination": {"$ref": "#/components/schemas/Pagination"}
+                  }
+                }
+              }
+            }
+          },
+          "401": {"$ref": "#/components/responses/Unauthorized"}
+        }
+      }
+    },
+    "/schedule/availability/{availability_id}": {
+      "put": {
+        "tags": ["Schedule"],
+        "summary": "Update availability",
+        "description": "Update existing availability",
+        "security": [{"bearerAuth": []}],
+        "parameters": [
+          {"$ref": "#/components/parameters/AvailabilityId"}
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {"$ref": "#/components/schemas/AvailabilityUpdate"}
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Availability updated successfully",
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/Availability"}
+              }
+            }
+          },
+          "404": {"$ref": "#/components/responses/NotFound"},
+          "400": {"$ref": "#/components/responses/BadRequest"},
+          "401": {"$ref": "#/components/responses/Unauthorized"}
+        }
+      },
+      "delete": {
+        "tags": ["Schedule"],
+        "summary": "Delete availability",
+        "description": "Delete availability from the system",
+        "security": [{"bearerAuth": []}],
+        "parameters": [
+          {"$ref": "#/components/parameters/AvailabilityId"}
+        ],
+        "responses": {
+          "200": {
+            "description": "Availability deleted successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": {"type": "string", "example": "Availability deleted successfully"}
+                  }
+                }
+              }
+            }
+          },
+          "404": {"$ref": "#/components/responses/NotFound"},
+          "401": {"$ref": "#/components/responses/Unauthorized"}
+        }
+      }
+    },
+    "/schedule/bookings": {
+      "post": {
+        "tags": ["Schedule"],
+        "summary": "Create booking",
+        "description": "Create a new booking for lessons or events",
+        "security": [{"bearerAuth": []}],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {"$ref": "#/components/schemas/BookingCreate"}
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Booking created successfully",
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/Booking"}
+              }
+            }
+          },
+          "400": {"$ref": "#/components/responses/BadRequest"},
+          "401": {"$ref": "#/components/responses/Unauthorized"},
+          "422": {"$ref": "#/components/responses/UnprocessableEntity"}
+        }
+      },
+      "get": {
+        "tags": ["Schedule"],
+        "summary": "Get bookings",
+        "description": "Retrieve bookings with optional filtering",
+        "security": [{"bearerAuth": []}],
+        "parameters": [
+          {"$ref": "#/components/parameters/Page"},
+          {"$ref": "#/components/parameters/PageSize"},
+          {"$ref": "#/components/parameters/StudentId"},
+          {"$ref": "#/components/parameters/TeacherId"},
+          {"$ref": "#/components/parameters/BookingStatus"},
+          {"$ref": "#/components/Parameters/StartDate"},
+          {"$ref": "#/components/Parameters/EndDate"}
+        ],
+        "responses": {
+          "200": {
+            "description": "Bookings retrieved successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "bookings": {
+                      "type": "array",
+                      "items": {"$ref": "#/components/schemas/Booking"}
+                    },
+                    "pagination": {"$ref": "#/components/schemas/Pagination"}
+                  }
+                }
+              }
+            }
+          },
+          "401": {"$ref": "#/components/responses/Unauthorized"}
+        }
+      }
+    },
+    "/schedule/bookings/{booking_id}": {
+      "get": {
+        "tags": ["Schedule"],
+        "summary": "Get booking by ID",
+        "description": "Retrieve a specific booking by its ID",
+        "security": [{"bearerAuth": []}],
+        "parameters": [
+          {"$ref": "#/components/parameters/BookingId"}
+        ],
+        "responses": {
+          "200": {
+            "description": "Booking retrieved successfully",
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/Booking"}
+              }
+            }
+          },
+          "404": {"$ref": "#/components/responses/NotFound"},
+          "401": {"$ref": "#/components/responses/Unauthorized"}
+        }
+      },
+      "put": {
+        "tags": ["Schedule"],
+        "summary": "Update booking",
+        "description": "Update an existing booking",
+        "security": [{"bearerAuth": []}],
+        "parameters": [
+          {"$ref": "#/components/parameters/BookingId"}
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {"$ref": "#/components/schemas/BookingUpdate"}
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Booking updated successfully",
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/Booking"}
+              }
+            }
+          },
+          "404": {"$ref": "#/components/responses/NotFound"},
+          "400": {"$ref": "#/components/responses/BadRequest"},
+          "401": {"$ref": "#/components/responses/Unauthorized"}
+        }
+      }
+    },
+    "/schedule/bookings/{booking_id}/confirm": {
+      "post": {
+        "tags": ["Schedule"],
+        "summary": "Confirm booking",
+        "description": "Confirm a pending booking",
+        "security": [{"bearerAuth": []}],
+        "parameters": [
+          {"$ref": "#/components/parameters/BookingId"}
+        ],
+        "responses": {
+          "200": {
+            "description": "Booking confirmed successfully",
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/Booking"}
+              }
+            }
+          },
+          "404": {"$ref": "#/components/responses/NotFound"},
+          "400": {"$ref": "#/components/responses/BadRequest"},
+          "401": {"$ref": "#/components/responses/Unauthorized"}
+        }
+      }
+    },
+    "/schedule/bookings/{booking_id}/cancel": {
+      "post": {
+        "tags": ["Schedule"],
+        "summary": "Cancel booking",
+        "description": "Cancel a booking with optional reason",
+        "security": [{"bearerAuth": []}],
+        "parameters": [
+          {"$ref": "#/components/parameters/BookingId"}
+        ],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "reason": {
+                    "type": "string",
+                    "description": "Reason for cancellation"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Booking cancelled successfully",
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/Booking"}
+              }
+            }
+          },
+          "404": {"$ref": "#/components/responses/NotFound"},
+          "400": {"$ref": "#/components/responses/BadRequest"},
+          "401": {"$ref": "#/components/responses/Unauthorized"}
+        }
+      }
+    },
+    "/communication/tickets": {
+      "post": {
+        "tags": ["Communication"],
+        "summary": "Create ticket",
+        "description": "Create a new support ticket",
+        "security": [{"bearerAuth": []}],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {"$ref": "#/components/schemas/TicketCreate"}
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Ticket created successfully",
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/Ticket"}
+              }
+            }
+          },
+          "400": {"$ref": "#/components/responses/BadRequest"},
+          "401": {"$ref": "#/components/responses/Unauthorized"},
+          "422": {"$ref": "#/components/responses/UnprocessableEntity"}
+        }
+      },
+      "get": {
+        "tags": ["Communication"],
+        "summary": "Get tickets",
+        "description": "Retrieve tickets with optional filtering",
+        "security": [{"bearerAuth": []}],
+        "parameters": [
+          {"$ref": "#/components/parameters/Page"},
+          {"$ref": "#/components/parameters/PageSize"},
+          {"$ref": "#/components/parameters/TicketStatus"},
+          {"$ref": "#/components/parameters/TicketPriority"},
+          {"$ref": "#/components/parameters/TicketCategory"},
+          {"$ref": "#/components/parameters/AssignedToId"},
+          {"$ref": "#/components/parameters/CustomerId"}
+        ],
+        "responses": {
+          "200": {
+            "description": "Tickets retrieved successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "tickets": {
+                      "type": "array",
+                      "items": {"$ref": "#/components/schemas/Ticket"}
+                    },
+                    "pagination": {"$ref": "#/components/schemas/Pagination"}
+                  }
+                }
+              }
+            }
+          },
+          "401": {"$ref": "#/components/responses/Unauthorized"}
+        }
+      }
+    },
+    "/communication/tickets/{ticket_id}": {
+      "get": {
+        "tags": ["Communication"],
+        "summary": "Get ticket by ID",
+        "description": "Retrieve a specific ticket by its ID",
+        "security": [{"bearerAuth": []}],
+        "parameters": [
+          {"$ref": "#/components/parameters/TicketId"}
+        ],
+        "responses": {
+          "200": {
+            "description": "Ticket retrieved successfully",
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/Ticket"}
+              }
+            }
+          },
+          "404": {"$ref": "#/components/responses/NotFound"},
+          "401": {"$ref": "#/components/responses/Unauthorized"}
+        }
+      },
+      "put": {
+        "tags": ["Communication"],
+        "summary": "Update ticket",
+        "description": "Update an existing ticket",
+        "security": [{"bearerAuth": []}],
+        "parameters": [
+          {"$ref": "#/components/parameters/TicketId"}
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {"$ref": "#/components/schemas/TicketUpdate"}
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Ticket updated successfully",
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/Ticket"}
+              }
+            }
+          },
+          "404": {"$ref": "#/components/responses/NotFound"},
+          "400": {"$ref": "#/components/responses/BadRequest"},
+          "401": {"$ref": "#/components/responses/Unauthorized"}
+        }
+      }
+    },
+    "/communication/tickets/{ticket_id}/resolve": {
+      "post": {
+        "tags": ["Communication"],
+        "summary": "Resolve ticket",
+        "description": "Mark a ticket as resolved with resolution details",
+        "security": [{"bearerAuth": []}],
+        "parameters": [
+          {"$ref": "#/components/parameters/TicketId"}
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["resolution"],
+                "properties": {
+                  "resolution": {
+                    "type": "string",
+                    "description": "Resolution details"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Ticket resolved successfully",
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/Ticket"}
+              }
+            }
+          },
+          "404": {"$ref": "#/components/responses/NotFound"},
+          "400": {"$ref": "#/components/responses/BadRequest"},
+          "401": {"$ref": "#/components/responses/Unauthorized"}
+        }
+      }
+    },
+    "/communication/messages": {
+      "post": {
+        "tags": ["Communication"],
+        "summary": "Create message",
+        "description": "Create a new message for a ticket",
+        "security": [{"bearerAuth": []}],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {"$ref": "#/components/schemas/MessageCreate"}
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Message created successfully",
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/Message"}
+              }
+            }
+          },
+          "400": {"$ref": "#/components/responses/BadRequest"},
+          "401": {"$ref": "#/components/responses/Unauthorized"},
+          "422": {"$ref": "#/components/responses/UnprocessableEntity"}
+        }
+      }
+    },
+    "/communication/tickets/{ticket_id}/messages": {
+      "get": {
+        "tags": ["Communication"],
+        "summary": "Get ticket messages",
+        "description": "Retrieve all messages for a specific ticket",
+        "security": [{"bearerAuth": []}],
+        "parameters": [
+          {"$ref": "#/components/parameters/TicketId"},
+          {"$ref": "#/components/parameters/Page"},
+          {"$ref": "#/components/parameters/PageSize"}
+        ],
+        "responses": {
+          "200": {
+            "description": "Messages retrieved successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "messages": {
+                      "type": "array",
+                      "items": {"$ref": "#/components/schemas/Message"}
+                    },
+                    "pagination": {"$ref": "#/components/schemas/Pagination"}
+                  }
+                }
+              }
+            }
+          },
+          "404": {"$ref": "#/components/responses/NotFound"},
+          "401": {"$ref": "#/components/responses/Unauthorized"}
+        }
+      }
+    },
+    "/communication/messages/{message_id}/read": {
+      "post": {
+        "tags": ["Communication"],
+        "summary": "Mark message as read",
+        "description": "Mark a message as read",
+        "security": [{"bearerAuth": []}],
+        "parameters": [
+          {"$ref": "#/components/parameters/MessageId"}
+        ],
+        "responses": {
+          "200": {
+            "description": "Message marked as read",
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/Message"}
+              }
+            }
+          },
+          "404": {"$ref": "#/components/responses/NotFound"},
+          "401": {"$ref": "#/components/responses/Unauthorized"}
+        }
+      }
+    },
+    "/files/upload": {
+      "post": {
+        "tags": ["Files"],
+        "summary": "Upload file",
+        "description": "Upload a file to the system",
+        "security": [{"bearerAuth": []}],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "required": ["file"],
+                "properties": {
+                  "file": {
+                    "type": "string",
+                    "format": "binary",
+                    "description": "File to upload"
+                  },
+                  "file_type": {
+                    "$ref": "#/components/schemas/FileType"
+                  },
+                  "category": {
+                    "type": "string",
+                    "description": "File category"
+                  },
+                  "description": {
+                    "type": "string",
+                    "description": "File description"
+                  },
+                  "folder_id": {
+                    "type": "string",
+                    "format": "uuid",
+                    "description": "Folder ID to organize the file"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "File uploaded successfully",
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/FileUpload"}
+              }
+            }
+          },
+          "400": {"$ref": "#/components/responses/BadRequest"},
+          "401": {"$ref": "#/components/responses/Unauthorized"},
+          "413": {"$ref": "#/components/responses/RequestEntityTooLarge"}
+        }
+      }
+    },
+    "/files/": {
+      "get": {
+        "tags": ["Files"],
+        "summary": "Get files",
+        "description": "Retrieve files with optional filtering",
+        "security": [{"bearerAuth": []}],
+        "parameters": [
+          {"$ref": "#/components/parameters/Page"},
+          {"$ref": "#/components/parameters/PageSize"},
+          {"$ref": "#/components/parameters/FileType"},
+          {"$ref": "#/components/parameters/Category"},
+          {"$ref": "#/components/parameters/FolderId"}
+        ],
+        "responses": {
+          "200": {
+            "description": "Files retrieved successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "files": {
+                      "type": "array",
+                      "items": {"$ref": "#/components/schemas/FileUpload"}
+                    },
+                    "pagination": {"$ref": "#/components/schemas/Pagination"}
+                  }
+                }
+              }
+            }
+          },
+          "401": {"$ref": "#/components/responses/Unauthorized"}
+        }
+      }
+    },
+    "/files/{file_id}": {
+      "get": {
+        "tags": ["Files"],
+        "summary": "Get file by ID",
+        "description": "Retrieve file metadata by ID",
+        "security": [{"bearerAuth": []}],
+        "parameters": [
+          {"$ref": "#/components/parameters/FileId"}
+        ],
+        "responses": {
+          "200": {
+            "description": "File retrieved successfully",
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/FileUpload"}
+              }
+            }
+          },
+          "404": {"$ref": "#/components/responses/NotFound"},
+          "401": {"$ref": "#/components/responses/Unauthorized"}
+        }
+      },
+      "put": {
+        "tags": ["Files"],
+        "summary": "Update file",
+        "description": "Update file metadata",
+        "security": [{"bearerAuth": []}],
+        "parameters": [
+          {"$ref": "#/components/parameters/FileId"}
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "description": {"type": "string"},
+                  "category": {"type": "string"},
+                  "tags": {
+                    "type": "array",
+                    "items": {"type": "string"}
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "File updated successfully",
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/FileUpload"}
+              }
+            }
+          },
+          "404": {"$ref": "#/components/responses/NotFound"},
+          "400": {"$ref": "#/components/responses/BadRequest"},
+          "401": {"$ref": "#/components/responses/Unauthorized"}
+        }
+      },
+      "delete": {
+        "tags": ["Files"],
+        "summary": "Delete file",
+        "description": "Delete a file from the system",
+        "security": [{"bearerAuth": []}],
+        "parameters": [
+          {"$ref": "#/components/parameters/FileId"}
+        ],
+        "responses": {
+          "200": {
+            "description": "File deleted successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": {"type": "string", "example": "File deleted successfully"}
+                  }
+                }
+              }
+            }
+          },
+          "404": {"$ref": "#/components/responses/NotFound"},
+          "401": {"$ref": "#/components/responses/Unauthorized"}
+        }
+      }
+    },
+    "/files/{file_id}/download": {
+      "get": {
+        "tags": ["Files"],
+        "summary": "Download file",
+        "description": "Download a file by ID",
+        "security": [{"bearerAuth": []}],
+        "parameters": [
+          {"$ref": "#/components/parameters/FileId"}
+        ],
+        "responses": {
+          "200": {
+            "description": "File download URL generated",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "download_url": {"type": "string"},
+                    "expires_at": {"type": "string", "format": "date-time"}
+                  }
+                }
+              }
+            }
+          },
+          "404": {"$ref": "#/components/responses/NotFound"},
+          "401": {"$ref": "#/components/responses/Unauthorized"}
+        }
+      }
+    },
+    "/public/pages": {
+      "post": {
+        "tags": ["Public Portal"],
+        "summary": "Create public page",
+        "description": "Create a new public page",
+        "security": [{"bearerAuth": []}],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {"$ref": "#/components/schemas/PublicPageCreate"}
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Page created successfully",
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/PublicPage"}
+              }
+            }
+          },
+          "400": {"$ref": "#/components/responses/BadRequest"},
+          "401": {"$ref": "#/components/responses/Unauthorized"},
+          "422": {"$ref": "#/components/responses/UnprocessableEntity"}
+        }
+      },
+      "get": {
+        "tags": ["Public Portal"],
+        "summary": "Get public pages",
+        "description": "Retrieve public pages with optional filtering",
+        "security": [{"bearerAuth": []}],
+        "parameters": [
+          {"$ref": "#/components/parameters/Page"},
+          {"$ref": "#/components/parameters/PageSize"},
+          {"$ref": "#/components/parameters/PageType"},
+          {"$ref": "#/components/parameters/IsPublished"}
+        ],
+        "responses": {
+          "200": {
+            "description": "Pages retrieved successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "pages": {
+                      "type": "array",
+                      "items": {"$ref": "#/components/schemas/PublicPage"}
+                    },
+                    "pagination": {"$ref": "#/components/schemas/Pagination"}
+                  }
+                }
+              }
+            }
+          },
+          "401": {"$ref": "#/components/responses/Unauthorized"}
+        }
+      }
+    },
+    "/public/pages/slug/{slug}": {
+      "get": {
+        "tags": ["Public Portal"],
+        "summary": "Get page by slug",
+        "description": "Retrieve a public page by its slug",
+        "parameters": [
+          {"$ref": "#/components/parameters/Slug"}
+        ],
+        "responses": {
+          "200": {
+            "description": "Page retrieved successfully",
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/PublicPage"}
+              }
+            }
+          },
+          "404": {"$ref": "#/components/responses/NotFound"}
+        }
+      }
+    },
+    "/public/contact": {
+      "post": {
+        "tags": ["Public Portal"],
+        "summary": "Submit contact form",
+        "description": "Submit a contact form submission",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {"$ref": "#/components/schemas/ContactFormSubmit"}
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Contact form submitted successfully",
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ContactFormSubmission"}
+              }
+            }
+          },
+          "400": {"$ref": "#/components/responses/BadRequest"},
+          "422": {"$ref": "#/components/responses/UnprocessableEntity"}
+        }
+      }
+    },
+    "/public/newsletter/subscribe": {
+      "post": {
+        "tags": ["Public Portal"],
+        "summary": "Subscribe to newsletter",
+        "description": "Subscribe to the newsletter",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {"$ref": "#/components/schemas/NewsletterSubscription"}
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Newsletter subscription successful",
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/NewsletterSubscription"}
+              }
+            }
+          },
+          "400": {"$ref": "#/components/responses/BadRequest"},
+          "422": {"$ref": "#/components/responses/UnprocessableEntity"}
+        }
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "bearerAuth": {
+        "type": "http",
+        "scheme": "bearer",
+        "bearerFormat": "JWT"
+      }
+    },
+    "schemas": {
+      "CalendarEvent": {
+        "type": "object",
+        "properties": {
+          "id": {"type": "string", "format": "uuid"},
+          "title": {"type": "string"},
+          "description": {"type": "string"},
+          "event_type": {"$ref": "#/components/schemas/EventType"},
+          "status": {"$ref": "#/components/schemas/EventStatus"},
+          "start_time": {"type": "string", "format": "date-time"},
+          "end_time": {"type": "string", "format": "date-time"},
+          "timezone": {"type": "string"},
+          "location": {"type": "string"},
+          "teacher_id": {"type": "string", "format": "uuid"},
+          "student_id": {"type": "string", "format": "uuid"},
+          "course_id": {"type": "string", "format": "uuid"},
+          "room_id": {"type": "string", "format": "uuid"},
+          "created_at": {"type": "string", "format": "date-time"},
+          "updated_at": {"type": "string", "format": "date-time"}
+        }
+      },
+      "CalendarEventCreate": {
+        "allOf": [
+          {"$ref": "#/components/schemas/CalendarEvent"},
+          {
+            "type": "object",
+            "required": ["title", "event_type", "start_time", "end_time"],
+            "additionalProperties": false
+          }
+        ]
+      },
+      "CalendarEventUpdate": {
+        "type": "object",
+        "properties": {
+          "title": {"type": "string"},
+          "description": {"type": "string"},
+          "start_time": {"type": "string", "format": "date-time"},
+          "end_time": {"type": "string", "format": "date-time"},
+          "location": {"type": "string"},
+          "teacher_id": {"type": "string", "format": "uuid"},
+          "student_id": {"type": "string", "format": "uuid"},
+          "course_id": {"type": "string", "format": "uuid"},
+          "room_id": {"type": "string", "format": "uuid"}
+        }
+      },
+      "EventType": {
+        "type": "string",
+        "enum": ["lesson", "event", "meeting", "exam", "holiday", "maintenance"]
+      },
+      "EventStatus": {
+        "type": "string",
+        "enum": ["scheduled", "in_progress", "completed", "cancelled", "rescheduled"]
+      },
+      "Availability": {
+        "type": "object",
+        "properties": {
+          "id": {"type": "string", "format": "uuid"},
+          "resource_type": {"type": "string"},
+          "resource_id": {"type": "string", "format": "uuid"},
+          "day_of_week": {"type": "integer", "minimum": 1, "maximum": 7},
+          "start_time": {"type": "string", "format": "time"},
+          "end_time": {"type": "string", "format": "time"},
+          "is_available": {"type": "boolean"},
+          "is_recurring": {"type": "boolean"},
+          "valid_from": {"type": "string", "format": "date"},
+          "valid_until": {"type": "string", "format": "date"},
+          "created_at": {"type": "string", "format": "date-time"},
+          "updated_at": {"type": "string", "format": "date-time"}
+        }
+      },
+      "AvailabilityCreate": {
+        "allOf": [
+          {"$ref": "#/components/schemas/Availability"},
+          {
+            "type": "object",
+            "required": ["resource_type", "resource_id", "start_time", "end_time"],
+            "additionalProperties": false
+          }
+        ]
+      },
+      "AvailabilityUpdate": {
+        "type": "object",
+        "properties": {
+          "start_time": {"type": "string", "format": "time"},
+          "end_time": {"type": "string", "format": "time"},
+          "is_available": {"type": "boolean"},
+          "valid_from": {"type": "string", "format": "date"},
+          "valid_until": {"type": "string", "format": "date"}
+        }
+      },
+      "Booking": {
+        "type": "object",
+        "properties": {
+          "id": {"type": "string", "format": "uuid"},
+          "booking_type": {"type": "string"},
+          "title": {"type": "string"},
+          "description": {"type": "string"},
+          "status": {"$ref": "#/components/schemas/BookingStatus"},
+          "start_time": {"type": "string", "format": "date-time"},
+          "end_time": {"type": "string", "format": "date-time"},
+          "duration_minutes": {"type": "integer"},
+          "student_id": {"type": "string", "format": "uuid"},
+          "teacher_id": {"type": "string", "format": "uuid"},
+          "room_id": {"type": "string", "format": "uuid"},
+          "course_id": {"type": "string", "format": "uuid"},
+          "price": {"type": "string", "format": "decimal"},
+          "currency": {"type": "string"},
+          "is_paid": {"type": "boolean"},
+          "notes": {"type": "string"},
+          "created_at": {"type": "string", "format": "date-time"},
+          "updated_at": {"type": "string", "format": "date-time"}
+        }
+      },
+      "BookingCreate": {
+        "allOf": [
+          {"$ref": "#/components/schemas/Booking"},
+          {
+            "type": "object",
+            "required": ["booking_type", "title", "start_time", "end_time", "student_id", "teacher_id"],
+            "additionalProperties": false
+          }
+        ]
+      },
+      "BookingUpdate": {
+        "type": "object",
+        "properties": {
+          "title": {"type": "string"},
+          "description": {"type": "string"},
+          "start_time": {"type": "string", "format": "date-time"},
+          "end_time": {"type": "string", "format": "date-time"},
+          "room_id": {"type": "string", "format": "uuid"},
+          "course_id": {"type": "string", "format": "uuid"},
+          "price": {"type": "string", "format": "decimal"},
+          "currency": {"type": "string"},
+          "notes": {"type": "string"}
+        }
+      },
+      "BookingStatus": {
+        "type": "string",
+        "enum": ["pending", "confirmed", "cancelled", "completed", "no_show"]
+      },
+      "Ticket": {
+        "type": "object",
+        "properties": {
+          "id": {"type": "string", "format": "uuid"},
+          "ticket_number": {"type": "string"},
+          "title": {"type": "string"},
+          "description": {"type": "string"},
+          "status": {"$ref": "#/components/schemas/TicketStatus"},
+          "priority": {"$ref": "#/components/schemas/TicketPriority"},
+          "category": {"$ref": "#/components/schemas/TicketCategory"},
+          "customer_id": {"type": "string", "format": "uuid"},
+          "customer_type": {"type": "string"},
+          "customer_name": {"type": "string"},
+          "customer_email": {"type": "string"},
+          "assigned_to_id": {"type": "string", "format": "uuid"},
+          "assigned_at": {"type": "string", "format": "date-time"},
+          "resolution": {"type": "string"},
+          "resolved_at": {"type": "string", "format": "date-time"},
+          "created_at": {"type": "string", "format": "date-time"},
+          "updated_at": {"type": "string", "format": "date-time"}
+        }
+      },
+      "TicketCreate": {
+        "allOf": [
+          {"$ref": "#/components/schemas/Ticket"},
+          {
+            "type": "object",
+            "required": ["title", "description", "category", "priority", "customer_id", "customer_type", "customer_name", "customer_email"],
+            "additionalProperties": false
+          }
+        ]
+      },
+      "TicketUpdate": {
+        "type": "object",
+        "properties": {
+          "status": {"$ref": "#/components/schemas/TicketStatus"},
+          "priority": {"$ref": "#/components/schemas/TicketPriority"},
+          "assigned_to_id": {"type": "string", "format": "uuid"}
+        }
+      },
+      "TicketStatus": {
+        "type": "string",
+        "enum": ["open", "in_progress", "resolved", "closed", "reopened"]
+      },
+      "TicketPriority": {
+        "type": "string",
+        "enum": ["low", "medium", "high", "urgent"]
+      },
+      "TicketCategory": {
+        "type": "string",
+        "enum": ["technical", "billing", "academic", "general", "complaint", "suggestion"]
+      },
+      "Message": {
+        "type": "object",
+        "properties": {
+          "id": {"type": "string", "format": "uuid"},
+          "ticket_id": {"type": "string", "format": "uuid"},
+          "content": {"type": "string"},
+          "message_type": {"type": "string"},
+          "status": {"$ref": "#/components/schemas/MessageStatus"},
+          "sender_id": {"type": "string", "format": "uuid"},
+          "sender_type": {"type": "string"},
+          "sender_name": {"type": "string"},
+          "sender_email": {"type": "string"},
+          "is_internal": {"type": "boolean"},
+          "read_at": {"type": "string", "format": "date-time"},
+          "created_at": {"type": "string", "format": "date-time"},
+          "updated_at": {"type": "string", "format": "date-time"}
+        }
+      },
+      "MessageCreate": {
+        "allOf": [
+          {"$ref": "#/components/schemas/Message"},
+          {
+            "type": "object",
+            "required": ["ticket_id", "content", "sender_id", "sender_type", "sender_name", "sender_email"],
+            "additionalProperties": false
+          }
+        ]
+      },
+      "MessageStatus": {
+        "type": "string",
+        "enum": ["sent", "delivered", "read", "failed"]
+      },
+      "FileUpload": {
+        "type": "object",
+        "properties": {
+          "id": {"type": "string", "format": "uuid"},
+          "filename": {"type": "string"},
+          "original_filename": {"type": "string"},
+          "file_size": {"type": "integer"},
+          "content_type": {"type": "string"},
+          "file_type": {"$ref": "#/components/schemas/FileType"},
+          "category": {"type": "string"},
+          "description": {"type": "string"},
+          "folder_id": {"type": "string", "format": "uuid"},
+          "uploaded_by_id": {"type": "string", "format": "uuid"},
+          "created_at": {"type": "string", "format": "date-time"},
+          "updated_at": {"type": "string", "format": "date-time"}
+        }
+      },
+      "FileType": {
+        "type": "string",
+        "enum": ["document", "image", "video", "audio", "archive", "spreadsheet", "presentation", "other"]
+      },
+      "PublicPage": {
+        "type": "object",
+        "properties": {
+          "id": {"type": "string", "format": "uuid"},
+          "title": {"type": "string"},
+          "slug": {"type": "string"},
+          "content": {"type": "string"},
+          "excerpt": {"type": "string"},
+          "page_type": {"$ref": "#/components/schemas/PageType"},
+          "meta_title": {"type": "string"},
+          "meta_description": {"type": "string"},
+          "meta_keywords": {"type": "string"},
+          "show_in_menu": {"type": "boolean"},
+          "menu_order": {"type": "integer"},
+          "menu_label": {"type": "string"},
+          "is_published": {"type": "boolean"},
+          "is_featured": {"type": "boolean"},
+          "published_at": {"type": "string", "format": "date-time"},
+          "created_at": {"type": "string", "format": "date-time"},
+          "updated_at": {"type": "string", "format": "date-time"}
+        }
+      },
+      "PublicPageCreate": {
+        "allOf": [
+          {"$ref": "#/components/schemas/PublicPage"},
+          {
+            "type": "object",
+            "required": ["title", "slug", "page_type"],
+            "additionalProperties": false
+          }
+        ]
+      },
+      "PageType": {
+        "type": "string",
+        "enum": ["home", "about", "courses", "blog", "contact", "faq", "events", "testimonials", "custom"]
+      },
+      "ContactFormSubmission": {
+        "type": "object",
+        "properties": {
+          "id": {"type": "string", "format": "uuid"},
+          "first_name": {"type": "string"},
+          "last_name": {"type": "string"},
+          "email": {"type": "string"},
+          "phone": {"type": "string"},
+          "subject": {"type": "string"},
+          "message": {"type": "string"},
+          "contact_reason": {"type": "string"},
+          "status": {"$ref": "#/components/schemas/ContactStatus"},
+          "assigned_to_id": {"type": "string", "format": "uuid"},
+          "notes": {"type": "string"},
+          "created_at": {"type": "string", "format": "date-time"},
+          "updated_at": {"type": "string", "format": "date-time"}
+        }
+      },
+      "ContactFormSubmit": {
+        "allOf": [
+          {"$ref": "#/components/schemas/ContactFormSubmission"},
+          {
+            "type": "object",
+            "required": ["first_name", "last_name", "email", "subject", "message"],
+            "additionalProperties": false
+          }
+        ]
+      },
+      "ContactStatus": {
+        "type": "string",
+        "enum": ["new", "in_progress", "responded", "closed", "spam"]
+      },
+      "NewsletterSubscription": {
+        "type": "object",
+        "properties": {
+          "id": {"type": "string", "format": "uuid"},
+          "email": {"type": "string"},
+          "first_name": {"type": "string"},
+          "last_name": {"type": "string"},
+          "is_active": {"type": "boolean"},
+          "subscription_date": {"type": "string", "format": "date-time"},
+          "interests": {
+            "type": "array",
+            "items": {"type": "string"}
+          },
+          "preferred_language": {"type": "string"},
+          "created_at": {"type": "string", "format": "date-time"},
+          "updated_at": {"type": "string", "format": "date-time"}
+        }
+      },
+      "Pagination": {
+        "type": "object",
+        "properties": {
+          "page": {"type": "integer"},
+          "page_size": {"type": "integer"},
+          "total": {"type": "integer"},
+          "pages": {"type": "integer"}
+        }
+      },
+      "EventConflict": {
+        "type": "object",
+        "properties": {
+          "event_id": {"type": "string", "format": "uuid"},
+          "title": {"type": "string"},
+          "conflict_type": {"type": "string"},
+          "severity": {"type": "string"},
+          "description": {"type": "string"}
+        }
+      },
+      "Error": {
+        "type": "object",
+        "properties": {
+          "error": {"type": "string"},
+          "code": {"type": "string"},
+          "timestamp": {"type": "string", "format": "date-time"}
+        }
+      }
+    },
+    "parameters": {
+      "Page": {
+        "name": "page",
+        "in": "query",
+        "description": "Page number for pagination",
+        "schema": {"type": "integer", "default": 1, "minimum": 1}
+      },
+      "PageSize": {
+        "name": "page_size",
+        "in": "query",
+        "description": "Number of items per page",
+        "schema": {"type": "integer", "default": 20, "minimum": 1, "maximum": 100}
+      },
+      "EventId": {
+        "name": "event_id",
+        "in": "path",
+        "required": true,
+        "description": "Event ID",
+        "schema": {"type": "string", "format": "uuid"}
+      },
+      "BookingId": {
+        "name": "booking_id",
+        "in": "path",
+        "required": true,
+        "description": "Booking ID",
+        "schema": {"type": "string", "format": "uuid"}
+      },
+      "TicketId": {
+        "name": "ticket_id",
+        "in": "path",
+        "required": true,
+        "description": "Ticket ID",
+        "schema": {"type": "string", "format": "uuid"}
+      },
+      "MessageId": {
+        "name": "message_id",
+        "in": "path",
+        "required": true,
+        "description": "Message ID",
+        "schema": {"type": "string", "format": "uuid"}
+      },
+      "FileId": {
+        "name": "file_id",
+        "in": "path",
+        "required": true,
+        "description": "File ID",
+        "schema": {"type": "string", "format": "uuid"}
+      },
+      "TeacherId": {
+        "name": "teacher_id",
+        "in": "query",
+        "description": "Filter by teacher ID",
+        "schema": {"type": "string", "format": "uuid"}
+      },
+      "StudentId": {
+        "name": "student_id",
+        "in": "query",
+        "description": "Filter by student ID",
+        "schema": {"type": "string", "format": "uuid"}
+      },
+      "CourseId": {
+        "name": "course_id",
+        "in": "query",
+        "description": "Filter by course ID",
+        "schema": {"type": "string", "format": "uuid"}
+      },
+      "RoomId": {
+        "name": "room_id",
+        "in": "query",
+        "description": "Filter by room ID",
+        "schema": {"type": "string", "format": "uuid"}
+      },
+      "EventType": {
+        "name": "event_type",
+        "in": "query",
+        "description": "Filter by event type",
+        "schema": {"$ref": "#/components/schemas/EventType"}
+      },
+      "EventStatus": {
+        "name": "status",
+        "in": "query",
+        "description": "Filter by event status",
+        "schema": {"$ref": "#/components/schemas/EventStatus"}
+      },
+      "BookingStatus": {
+        "name": "status",
+        "in": "query",
+        "description": "Filter by booking status",
+        "schema": {"$ref": "#/components/schemas/BookingStatus"}
+      },
+      "TicketStatus": {
+        "name": "status",
+        "in": "query",
+        "description": "Filter by ticket status",
+        "schema": {"$ref": "#/components/schemas/TicketStatus"}
+      },
+      "TicketPriority": {
+        "name": "priority",
+        "in": "query",
+        "description": "Filter by ticket priority",
+        "schema": {"$ref": "#/components/schemas/TicketPriority"}
+      },
+      "TicketCategory": {
+        "name": "category",
+        "in": "query",
+        "description": "Filter by ticket category",
+        "schema": {"$ref": "#/components/schemas/TicketCategory"}
+      },
+      "FileType": {
+        "name": "file_type",
+        "in": "query",
+        "description": "Filter by file type",
+        "schema": {"$ref": "#/components/schemas/FileType"}
+      },
+      "PageType": {
+        "name": "page_type",
+        "in": "query",
+        "description": "Filter by page type",
+        "schema": {"$ref": "#/components/schemas/PageType"}
+      },
+      "IsPublished": {
+        "name": "is_published",
+        "in": "query",
+        "description": "Filter by published status",
+        "schema": {"type": "boolean"}
+      },
+      "StartDate": {
+        "name": "start_date",
+        "in": "query",
+        "description": "Filter by start date",
+        "schema": {"type": "string", "format": "date"}
+      },
+      "EndDate": {
+        "name": "end_date",
+        "in": "query",
+        "description": "Filter by end date",
+        "schema": {"type": "string", "format": "date"}
+      },
+      "StartTime": {
+        "name": "start_time",
+        "in": "query",
+        "required": true,
+        "description": "Start time for conflict checking",
+        "schema": {"type": "string", "format": "date-time"}
+      },
+      "EndTime": {
+        "name": "end_time",
+        "in": "query",
+        "required": true,
+        "description": "End time for conflict checking",
+        "schema": {"type": "string", "format": "date-time"}
+      },
+      "Slug": {
+        "name": "slug",
+        "in": "path",
+        "required": true,
+        "description": "Page slug",
+        "schema": {"type": "string"}
+      },
+      "Category": {
+        "name": "category",
+        "in": "query",
+        "description": "Filter by category",
+        "schema": {"type": "string"}
+      },
+      "FolderId": {
+        "name": "folder_id",
+        "in": "query",
+        "description": "Filter by folder ID",
+        "schema": {"type": "string", "format": "uuid"}
+      },
+      "AssignedToId": {
+        "name": "assigned_to_id",
+        "in": "query",
+        "description": "Filter by assigned user ID",
+        "schema": {"type": "string", "format": "uuid"}
+      },
+      "CustomerId": {
+        "name": "customer_id",
+        "in": "query",
+        "description": "Filter by customer ID",
+        "schema": {"type": "string", "format": "uuid"}
+      },
+      "AvailabilityId": {
+        "name": "availability_id",
+        "in": "path",
+        "required": true,
+        "description": "Availability ID",
+        "schema": {"type": "string", "format": "uuid"}
+      },
+      "ResourceType": {
+        "name": "resource_type",
+        "in": "query",
+        "description": "Filter by resource type",
+        "schema": {"type": "string"}
+      },
+      "ResourceId": {
+        "name": "resource_id",
+        "in": "query",
+        "description": "Filter by resource ID",
+        "schema": {"type": "string", "format": "uuid"}
+      },
+      "DayOfWeek": {
+        "name": "day_of_week",
+        "in": "query",
+        "description": "Filter by day of week (1-7)",
+        "schema": {"type": "integer", "minimum": 1, "maximum": 7}
+      },
+      "IsAvailable": {
+        "name": "is_available",
+        "in": "query",
+        "description": "Filter by availability status",
+        "schema": {"type": "boolean"}
+      }
+    },
+    "responses": {
+      "BadRequest": {
+        "description": "Bad request - Invalid input data",
+        "content": {
+          "application/json": {
+            "schema": {"$ref": "#/components/schemas/Error"},
+            "example": {
+              "error": "Invalid input data",
+              "code": "BAD_REQUEST",
+              "timestamp": "2024-01-15T10:30:00Z"
+            }
+          }
+        }
+      },
+      "Unauthorized": {
+        "description": "Unauthorized - Missing or invalid authentication",
+        "content": {
+          "application/json": {
+            "schema": {"$ref": "#/components/schemas/Error"},
+            "example": {
+              "error": "Missing or invalid authentication token",
+              "code": "UNAUTHORIZED",
+              "timestamp": "2024-01-15T10:30:00Z"
+            }
+          }
+        }
+      },
+      "Forbidden": {
+        "description": "Forbidden - Insufficient permissions",
+        "content": {
+          "application/json": {
+            "schema": {"$ref": "#/components/schemas/Error"},
+            "example": {
+              "error": "Insufficient permissions to access this resource",
+              "code": "FORBIDDEN",
+              "timestamp": "2024-01-15T10:30:00Z"
+            }
+          }
+        }
+      },
+      "NotFound": {
+        "description": "Not found - Resource does not exist",
+        "content": {
+          "application/json": {
+            "schema": {"$ref": "#/components/schemas/Error"},
+            "example": {
+              "error": "Resource not found",
+              "code": "NOT_FOUND",
+              "timestamp": "2024-01-15T10:30:00Z"
+            }
+          }
+        }
+      },
+      "UnprocessableEntity": {
+        "description": "Unprocessable entity - Validation failed",
+        "content": {
+          "application/json": {
+            "schema": {"$ref": "#/components/schemas/Error"},
+            "example": {
+              "error": "Validation failed for field 'email'",
+              "code": "UNPROCESSABLE_ENTITY",
+              "timestamp": "2024-01-15T10:30:00Z"
+            }
+          }
+        }
+      },
+      "RequestEntityTooLarge": {
+        "description": "Request entity too large - File size exceeds limit",
+        "content": {
+          "application/json": {
+            "schema": {"$ref": "#/components/schemas/Error"},
+            "example": {
+              "error": "File size exceeds maximum allowed size of 100MB",
+              "code": "REQUEST_ENTITY_TOO_LARGE",
+              "timestamp": "2024-01-15T10:30:00Z"
+            }
+          }
+        }
+      }
+    }
+  },
+  "tags": [
+    {
+      "name": "Schedule",
+      "description": "Calendar events, availability, and bookings management"
+    },
+    {
+      "name": "Communication",
+      "description": "Tickets, messages, notifications, and conversations"
+    },
+    {
+      "name": "Files",
+      "description": "File upload, management, and organization"
+    },
+    {
+      "name": "Public Portal",
+      "description": "Public pages, contact forms, newsletter, and content management"
+    }
+  ]
+}

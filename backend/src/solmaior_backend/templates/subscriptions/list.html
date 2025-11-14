@@ -1,0 +1,372 @@
+{% extends "base.html" %}
+
+{% from 'components/table.html' import table %}
+
+{% block title %}Assinaturas • Sol Maior{% endblock %}
+
+{% block page_title %}Assinaturas{% endblock %}
+
+{% block page_header %}
+<div class="flex items-center justify-between">
+    <h1 class="text-2xl font-semibold text-gray-900">Assinaturas</h1>
+    <button type="button"
+            @click="$dispatch('open-create-modal')"
+            class="inline-flex items-center px-4 py-2 border border-transparent text-sm font-medium rounded-md text-white bg-primary-600 hover:bg-primary-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary-500">
+        <svg class="-ml-1 mr-2 h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6v6m0 0v6m0-6h6m-6 0H6" />
+        </svg>
+        Nova Assinatura
+    </button>
+</div>
+{% endblock %}
+
+{% block content %}
+<div class="space-y-6" x-data="subscriptionList()">
+    <!-- Filters -->
+    <div class="bg-white shadow rounded-lg">
+        <div class="px-4 py-5 sm:p-6">
+            <div class="mb-4">
+                <button type="button"
+                        @click="showAdvancedFilters = !showAdvancedFilters"
+                        class="inline-flex items-center text-sm text-gray-600 hover:text-gray-900">
+                    <svg class="w-4 h-4 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 100 4m0-4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 100 4m0-4v2m0-6V4"></path>
+                    </svg>
+                    {% if showAdvancedFilters %}Ocultar{% else %}Mostrar{% endif %} Filtros Avançados
+                </button>
+            </div>
+
+            <form method="GET" class="space-y-4">
+                <!-- Basic Filters -->
+                <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+                    <div>
+                        <label for="status" class="block text-sm font-medium text-gray-700">Status</label>
+                        <select name="status" id="status" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-primary-500 focus:ring-primary-500 sm:text-sm">
+                            <option value="">Todos</option>
+                            <option value="active" {% if filters.status == 'active' %}selected{% endif %}>Ativa</option>
+                            <option value="pending" {% if filters.status == 'pending' %}selected{% endif %}>Pendente</option>
+                            <option value="suspended" {% if filters.status == 'suspended' %}selected{% endif %}>Suspensa</option>
+                            <option value="cancelled" {% if filters.status == 'cancelled' %}selected{% endif %}>Cancelada</option>
+                            <option value="expired" {% if filters.status == 'expired' %}selected{% endif %}>Expirada</option>
+                        </select>
+                    </div>
+
+                    <div>
+                        <label for="student_name" class="block text-sm font-medium text-gray-700">Nome do Aluno</label>
+                        <input type="text"
+                               name="student_name"
+                               id="student_name"
+                               value="{{ filters.student_name or '' }}"
+                               placeholder="Buscar por nome..."
+                               class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-primary-500 focus:ring-primary-500 sm:text-sm">
+                    </div>
+
+                    <div>
+                        <label for="plan_type" class="block text-sm font-medium text-gray-700">Plano</label>
+                        <select name="plan_type" id="plan_type" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-primary-500 focus:ring-primary-500 sm:text-sm">
+                            <option value="">Todos</option>
+                            <option value="monthly" {% if filters.plan_type == 'monthly' %}selected{% endif %}>Mensal</option>
+                            <option value="quarterly" {% if filters.plan_type == 'quarterly' %}selected{% endif %}>Trimestral</option>
+                            <option value="semiannual" {% if filters.plan_type == 'semiannual' %}selected{% endif %}>Semestral</option>
+                            <option value="annual" {% if filters.plan_type == 'annual' %}selected{% endif %}>Anual</option>
+                        </select>
+                    </div>
+
+                    <div class="flex items-end space-x-2">
+                        <button type="submit" class="inline-flex items-center px-4 py-2 border border-transparent text-sm font-medium rounded-md text-white bg-primary-600 hover:bg-primary-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary-500">
+                            Filtrar
+                        </button>
+                        <a href="{{ url_for('subscription_views.list_subscriptions') }}" class="inline-flex items-center px-4 py-2 border border-gray-300 text-sm font-medium rounded-md text-gray-700 bg-white hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary-500">
+                            Limpar
+                        </a>
+                    </div>
+                </div>
+
+                <!-- Advanced Filters -->
+                <div x-show="showAdvancedFilters" x-transition class="border-t pt-4 space-y-4">
+                    <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+                        <div>
+                            <label for="start_date_from" class="block text-sm font-medium text-gray-700">Data Início (De)</label>
+                            <input type="date"
+                                   name="start_date_from"
+                                   id="start_date_from"
+                                   value="{{ filters.start_date_from or '' }}"
+                                   class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-primary-500 focus:ring-primary-500 sm:text-sm">
+                        </div>
+
+                        <div>
+                            <label for="start_date_to" class="block text-sm font-medium text-gray-700">Data Início (Até)</label>
+                            <input type="date"
+                                   name="start_date_to"
+                                   id="start_date_to"
+                                   value="{{ filters.start_date_to or '' }}"
+                                   class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-primary-500 focus:ring-primary-500 sm:text-sm">
+                        </div>
+
+                        <div>
+                            <label for="next_billing_from" class="block text-sm font-medium text-gray-700">Próximo Pagamento (De)</label>
+                            <input type="date"
+                                   name="next_billing_from"
+                                   id="next_billing_from"
+                                   value="{{ filters.next_billing_from or '' }}"
+                                   class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-primary-500 focus:ring-primary-500 sm:text-sm">
+                        </div>
+
+                        <div>
+                            <label for="next_billing_to" class="block text-sm font-medium text-gray-700">Próximo Pagamento (Até)</label>
+                            <input type="date"
+                                   name="next_billing_to"
+                                   id="next_billing_to"
+                                   value="{{ filters.next_billing_to or '' }}"
+                                   class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-primary-500 focus:ring-primary-500 sm:text-sm">
+                        </div>
+
+                        <div>
+                            <label for="amount_min" class="block text-sm font-medium text-gray-700">Valor Mínimo</label>
+                            <input type="number"
+                                   name="amount_min"
+                                   id="amount_min"
+                                   value="{{ filters.amount_min or '' }}"
+                                   step="0.01"
+                                   placeholder="0.00"
+                                   class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-primary-500 focus:ring-primary-500 sm:text-sm">
+                        </div>
+
+                        <div>
+                            <label for="amount_max" class="block text-sm font-medium text-gray-700">Valor Máximo</label>
+                            <input type="number"
+                                   name="amount_max"
+                                   id="amount_max"
+                                   value="{{ filters.amount_max or '' }}"
+                                   step="0.01"
+                                   placeholder="0.00"
+                                   class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-primary-500 focus:ring-primary-500 sm:text-sm">
+                        </div>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Bulk Actions -->
+    {% if subscriptions %}
+    <div class="bg-white shadow rounded-lg mb-4">
+        <div class="px-4 py-3 border-b border-gray-200">
+            <div class="flex items-center justify-between">
+                <div class="flex items-center">
+                    <input type="checkbox"
+                           id="select-all"
+                           @change="selectedSubscriptions = $event.target.checked ? subscriptions.map(s => s.id) : []"
+                           class="h-4 w-4 text-primary-600 focus:ring-primary-500 border-gray-300 rounded">
+                    <label for="select-all" class="ml-2 text-sm text-gray-700">Selecionar todos</label>
+                    <span class="ml-2 text-sm text-gray-500" x-text="selectedSubscriptions.length + ' selecionado(s)'"></span>
+                </div>
+
+                <div class="flex items-center space-x-2" x-show="selectedSubscriptions.length > 0" x-transition>
+                    <form method="POST" action="{{ url_for('subscription_views.bulk_activate_subscriptions') }}" class="inline">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
+                        <input type="hidden" name="subscription_ids[]" :value="selectedSubscriptions.join(',')" x-bind:value="selectedSubscriptions.join(',')"/>
+                        <button type="submit" class="inline-flex items-center px-3 py-1 border border-transparent text-sm font-medium rounded-md text-green-700 bg-green-100 hover:bg-green-200 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-green-500">
+                            Ativar Selecionados
+                        </button>
+                    </form>
+
+                    <form method="POST" action="{{ url_for('subscription_views.bulk_suspend_subscriptions') }}" class="inline">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
+                        <input type="hidden" name="reason" value="Suspenso em lote"/>
+                        <input type="hidden" name="subscription_ids[]" :value="selectedSubscriptions.join(',')" x-bind:value="selectedSubscriptions.join(',')"/>
+                        <button type="submit" class="inline-flex items-center px-3 py-1 border border-transparent text-sm font-medium rounded-md text-orange-700 bg-orange-100 hover:bg-orange-200 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-orange-500">
+                            Suspender Selecionados
+                        </button>
+                    </form>
+
+                    <form method="POST" action="{{ url_for('subscription_views.bulk_cancel_subscriptions') }}" class="inline">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
+                        <input type="hidden" name="reason" value="Cancelado em lote"/>
+                        <input type="hidden" name="subscription_ids[]" :value="selectedSubscriptions.join(',')" x-bind:value="selectedSubscriptions.join(',')"/>
+                        <button type="submit" class="inline-flex items-center px-3 py-1 border border-transparent text-sm font-medium rounded-md text-red-700 bg-red-100 hover:bg-red-200 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-red-500">
+                            Cancelar Selecionados
+                        </button>
+                    </form>
+
+                    <form method="POST" action="{{ url_for('subscription_views.bulk_generate_payments') }}" class="inline">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
+                        <input type="hidden" name="subscription_ids[]" :value="selectedSubscriptions.join(',')" x-bind:value="selectedSubscriptions.join(',')"/>
+                        <button type="submit" class="inline-flex items-center px-3 py-1 border border-transparent text-sm font-medium rounded-md text-blue-700 bg-blue-100 hover:bg-blue-200 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500">
+                            Gerar Pagamentos
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- Subscriptions Table -->
+    {% set headers = ['', 'Aluno', 'Plano', 'Valor', 'Status', 'Próximo Pagamento', 'Ações'] %}
+    {% set rows = [] %}
+    {% for subscription in subscriptions %}
+        {% set checkbox_cell %}
+        <input type="checkbox"
+               :value="subscription.id"
+               x-model="selectedSubscriptions"
+               class="h-4 w-4 text-primary-600 focus:ring-primary-500 border-gray-300 rounded">
+        {% endset %}
+        {% set student_cell %}
+        <div class="flex items-center">
+            <div class="flex-shrink-0 h-10 w-10">
+                <div class="h-10 w-10 rounded-full bg-gray-200 flex items-center justify-center">
+                    <span class="text-sm font-medium text-gray-700">
+                        {{ subscription.student_name[0]|upper }}
+                    </span>
+                </div>
+            </div>
+            <div class="ml-4">
+                <div class="text-sm font-medium text-gray-900">
+                    <a href="{{ url_for('subscription_views.subscription_detail', subscription_id=subscription.id) }}"
+                       class="text-primary-600 hover:text-primary-900">
+                        {{ subscription.student_name }}
+                    </a>
+                </div>
+                <div class="text-sm text-gray-500">
+                    ID: {{ subscription.id[:8] }}
+                </div>
+            </div>
+        </div>
+        {% endset %}
+        {% set plan_cell %}
+        <div class="text-sm text-gray-900 capitalize">{{ subscription.billing_cycle }}</div>
+        <div class="text-sm text-gray-500">Desde {{ subscription.created_at.strftime('%d/%m/%Y') }}</div>
+        {% endset %}
+        {% set amount_cell %}
+        R$ {{ "%.2f"|format(subscription.amount) }}
+        {% endset %}
+        {% set status_cell %}
+        <span class="inline-flex rounded-full px-2 py-1 text-xs font-semibold
+            {% if subscription.status == 'active' %}bg-green-100 text-green-800
+            {% elif subscription.status == 'pending' %}bg-yellow-100 text-yellow-800
+            {% elif subscription.status == 'suspended' %}bg-orange-100 text-orange-800
+            {% elif subscription.status == 'cancelled' %}bg-red-100 text-red-800
+            {% else %}bg-gray-100 text-gray-800{% endif %}">
+            {% if subscription.status == 'active' %}Ativa
+            {% elif subscription.status == 'pending' %}Pendente
+            {% elif subscription.status == 'suspended' %}Suspensa
+            {% elif subscription.status == 'cancelled' %}Cancelada
+            {% else %}{{ subscription.status|title }}{% endif %}
+        </span>
+        {% endset %}
+        {% set next_payment_cell %}
+        {% if subscription.next_billing_date %}
+            {{ subscription.next_billing_date.strftime('%d/%m/%Y') }}
+        {% else %}
+            N/A
+        {% endif %}
+        {% endset %}
+        {% set actions_cell %}
+        <div class="flex items-center space-x-2">
+            <a href="{{ url_for('subscription_views.subscription_detail', subscription_id=subscription.id) }}"
+               class="text-primary-600 hover:text-primary-900">
+                Ver Detalhes
+            </a>
+            {% if subscription.status == 'pending' %}
+            <form method="POST" action="{{ url_for('subscription_views.activate_subscription', subscription_id=subscription.id) }}" class="inline">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
+                <button type="submit" class="text-green-600 hover:text-green-900">
+                    Ativar
+                </button>
+            </form>
+            {% endif %}
+        </div>
+        {% endset %}
+        {% set row = [checkbox_cell, student_cell, plan_cell, amount_cell, status_cell, next_payment_cell, actions_cell] %}
+        {% set _ = rows.append(row) %}
+    {% endfor %}
+
+    {{ table(headers, rows, 'Nenhuma assinatura encontrada') }}
+
+    <!-- Pagination -->
+    {% if pagination.has_prev or pagination.has_next %}
+    <div class="bg-white px-4 py-3 flex items-center justify-between border-t border-gray-200 sm:px-6">
+        <div class="flex-1 flex justify-between sm:hidden">
+            {% if pagination.has_prev %}
+            <a href="{{ url_for('subscription_views.list_subscriptions', page=pagination.prev_num, **filters) }}"
+               class="relative inline-flex items-center px-4 py-2 border border-gray-300 text-sm font-medium rounded-md text-gray-700 bg-white hover:bg-gray-50">
+                Anterior
+            </a>
+            {% endif %}
+            {% if pagination.has_next %}
+            <a href="{{ url_for('subscription_views.list_subscriptions', page=pagination.next_num, **filters) }}"
+               class="ml-3 relative inline-flex items-center px-4 py-2 border border-gray-300 text-sm font-medium rounded-md text-gray-700 bg-white hover:bg-gray-50">
+                Próximo
+            </a>
+            {% endif %}
+        </div>
+        <div class="hidden sm:flex-1 sm:flex sm:items-center sm:justify-between">
+            <div>
+                <p class="text-sm text-gray-700">
+                    Mostrando
+                    <span class="font-medium">{{ pagination.page * pagination.per_page - pagination.per_page + 1 }}</span>
+                    a
+                    <span class="font-medium">{{ min(pagination.page * pagination.per_page, pagination.total) }}</span>
+                    de
+                    <span class="font-medium">{{ pagination.total }}</span>
+                    resultados
+                </p>
+            </div>
+            <div>
+                <nav class="relative z-0 inline-flex rounded-md shadow-sm -space-x-px" aria-label="Pagination">
+                    {% if pagination.has_prev %}
+                    <a href="{{ url_for('subscription_views.list_subscriptions', page=pagination.prev_num, **filters) }}"
+                       class="relative inline-flex items-center px-2 py-2 rounded-l-md border border-gray-300 bg-white text-sm font-medium text-gray-500 hover:bg-gray-50">
+                        <span class="sr-only">Anterior</span>
+                        <svg class="h-5 w-5" fill="currentColor" viewBox="0 0 20 20">
+                            <path fill-rule="evenodd" d="M12.707 5.293a1 1 0 010 1.414L9.414 10l3.293 3.293a1 1 0 01-1.414 1.414l-4-4a1 1 0 010-1.414l4-4a1 1 0 011.414 0z" clip-rule="evenodd" />
+                        </svg>
+                    </a>
+                    {% endif %}
+
+                    {% for page_num in pagination.iter_pages() %}
+                        {% if page_num %}
+                            {% if page_num == pagination.page %}
+                            <span class="relative inline-flex items-center px-4 py-2 border border-primary-500 bg-primary-50 text-sm font-medium text-primary-600">
+                                {{ page_num }}
+                            </span>
+                            {% else %}
+                            <a href="{{ url_for('subscription_views.list_subscriptions', page=page_num, **filters) }}"
+                               class="relative inline-flex items-center px-4 py-2 border border-gray-300 bg-white text-sm font-medium text-gray-700 hover:bg-gray-50">
+                                {{ page_num }}
+                            </a>
+                            {% endif %}
+                        {% else %}
+                            <span class="relative inline-flex items-center px-4 py-2 border border-gray-300 bg-white text-sm font-medium text-gray-700">...</span>
+                        {% endif %}
+                    {% endfor %}
+
+                    {% if pagination.has_next %}
+                    <a href="{{ url_for('subscription_views.list_subscriptions', page=pagination.next_num, **filters) }}"
+                       class="relative inline-flex items-center px-2 py-2 rounded-r-md border border-gray-300 bg-white text-sm font-medium text-gray-500 hover:bg-gray-50">
+                        <span class="sr-only">Próximo</span>
+                        <svg class="h-5 w-5" fill="currentColor" viewBox="0 0 20 20">
+                            <path fill-rule="evenodd" d="M7.293 14.707a1 1 0 010-1.414L10.586 10 7.293 6.707a1 1 0 011.414-1.414l4 4a1 1 0 010 1.414l-4 4a1 1 0 01-1.414 0z" clip-rule="evenodd" />
+                        </svg>
+                    </a>
+                    {% endif %}
+                </nav>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+</div>
+
+<!-- Create Subscription Modal -->
+{% include 'subscriptions/_create_modal.html' %}
+
+<script>
+document.addEventListener('alpine:init', () => {
+    Alpine.data('subscriptionList', () => ({
+        showAdvancedFilters: false,
+        selectedSubscriptions: []
+    }))
+})
+</script>
+{% endblock %}

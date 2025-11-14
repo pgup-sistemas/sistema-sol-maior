@@ -1,0 +1,378 @@
+{% extends "public/base.html" %}
+
+{% block title %}{{ certificate.certificate_type|title }} • {{ certificate.student_name }}{% endblock %}
+
+{% block extra_head %}
+<style>
+@media print {
+    .no-print { display: none !important; }
+    .certificate-container { break-inside: avoid; }
+    body { background: white !important; }
+}
+
+.certificate-border {
+    border: 8px solid #1f2937;
+    border-radius: 12px;
+    position: relative;
+}
+
+.certificate-border::before {
+    content: '';
+    position: absolute;
+    top: -8px;
+    left: -8px;
+    right: -8px;
+    bottom: -8px;
+    background: linear-gradient(45deg, #3b82f6, #1d4ed8, #1e40af);
+    border-radius: 12px;
+    z-index: -1;
+}
+
+.certificate-content {
+    background: white;
+    padding: 3rem;
+    text-align: center;
+}
+
+.certificate-header {
+    margin-bottom: 2rem;
+}
+
+.certificate-title {
+    font-size: 2.5rem;
+    font-weight: bold;
+    color: #1f2937;
+    margin-bottom: 0.5rem;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+}
+
+.certificate-subtitle {
+    font-size: 1.25rem;
+    color: #6b7280;
+    margin-bottom: 2rem;
+}
+
+.student-name {
+    font-size: 2rem;
+    font-weight: bold;
+    color: #1f2937;
+    margin: 2rem 0;
+    text-transform: uppercase;
+}
+
+.certificate-body {
+    margin: 2rem 0;
+    line-height: 1.6;
+}
+
+.certificate-text {
+    font-size: 1.125rem;
+    color: #374151;
+    margin-bottom: 1rem;
+}
+
+.certificate-details {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 1.5rem;
+    margin: 2rem 0;
+    padding: 1.5rem;
+    background: #f9fafb;
+    border-radius: 8px;
+}
+
+.detail-item {
+    text-align: center;
+}
+
+.detail-label {
+    font-size: 0.875rem;
+    color: #6b7280;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    margin-bottom: 0.25rem;
+}
+
+.detail-value {
+    font-size: 1rem;
+    font-weight: 600;
+    color: #1f2937;
+}
+
+.certificate-footer {
+    margin-top: 3rem;
+    padding-top: 2rem;
+    border-top: 2px solid #e5e7eb;
+}
+
+.signature-section {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    margin-top: 2rem;
+}
+
+.signature-item {
+    flex: 1;
+    text-align: center;
+    margin: 0 1rem;
+}
+
+.signature-line {
+    border-bottom: 1px solid #6b7280;
+    margin-bottom: 0.5rem;
+    padding-bottom: 0.25rem;
+}
+
+.signature-name {
+    font-size: 0.875rem;
+    font-weight: 600;
+    color: #1f2937;
+}
+
+.signature-title {
+    font-size: 0.75rem;
+    color: #6b7280;
+}
+
+.certificate-seal {
+    margin-top: 2rem;
+    opacity: 0.8;
+}
+
+.seal-circle {
+    width: 80px;
+    height: 80px;
+    border: 3px solid #1f2937;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin: 0 auto;
+    background: white;
+}
+
+.seal-text {
+    font-size: 0.625rem;
+    font-weight: bold;
+    color: #1f2937;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+}
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="min-h-screen bg-gray-50 py-8 px-4 sm:px-6 lg:px-8">
+    <div class="max-w-4xl mx-auto">
+
+        <!-- Action Bar -->
+        <div class="no-print mb-6 flex justify-between items-center">
+            <a href="{{ url_for('public_views.index') }}"
+               class="inline-flex items-center text-gray-600 hover:text-gray-900">
+                <svg class="-ml-1 mr-2 h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7" />
+                </svg>
+                Voltar ao Site
+            </a>
+
+            <div class="flex space-x-3">
+                <button onclick="window.print()"
+                        class="inline-flex items-center px-4 py-2 border border-gray-300 text-sm font-medium rounded-md text-gray-700 bg-white hover:bg-gray-50">
+                    <svg class="-ml-1 mr-2 h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z" />
+                    </svg>
+                    Imprimir
+                </button>
+
+                <button onclick="downloadCertificate()"
+                        class="inline-flex items-center px-4 py-2 border border-transparent text-sm font-medium rounded-md text-white bg-primary-600 hover:bg-primary-700">
+                    <svg class="-ml-1 mr-2 h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+                    </svg>
+                    Download PDF
+                </button>
+            </div>
+        </div>
+
+        <!-- Certificate Container -->
+        <div class="certificate-container">
+            <div class="certificate-border">
+                <div class="certificate-content">
+
+                    <!-- Header -->
+                    <div class="certificate-header">
+                        <div class="flex justify-center mb-4">
+                            <span class="text-4xl">🎵</span>
+                        </div>
+                        <h1 class="certificate-title">Sol Maior</h1>
+                        <p class="certificate-subtitle">Escola de Música</p>
+                    </div>
+
+                    <!-- Certificate Type -->
+                    <div class="mb-6">
+                        <h2 class="text-xl font-semibold text-gray-800 uppercase tracking-wide">
+                            Certificado de
+                            {% if certificate.certificate_type == 'completion' %}Conclusão
+                            {% elif certificate.certificate_type == 'participation' %}Participação
+                            {% elif certificate.certificate_type == 'achievement' %}Mérito
+                            {% elif certificate.certificate_type == 'attendance' %}Frequência
+                            {% else %}{{ certificate.certificate_type|title }}{% endif %}
+                        </h2>
+                    </div>
+
+                    <!-- Student Name -->
+                    <div class="student-name">
+                        {{ certificate.student_name }}
+                    </div>
+
+                    <!-- Certificate Body -->
+                    <div class="certificate-body">
+                        {% if certificate.certificate_type == 'completion' %}
+                        <p class="certificate-text">
+                            Concluiu com êxito o curso de {{ certificate.course_name or 'música' }}
+                            ministrado pela Escola de Música Sol Maior.
+                        </p>
+                        {% elif certificate.certificate_type == 'participation' %}
+                        <p class="certificate-text">
+                            Participou ativamente do recital "{{ certificate.event_name or 'musical' }}"
+                            organizado pela Escola de Música Sol Maior.
+                        </p>
+                        {% elif certificate.certificate_type == 'achievement' %}
+                        <p class="certificate-text">
+                            Recebe este certificado em reconhecimento aos seus méritos e dedicação
+                            aos estudos musicais na Escola de Música Sol Maior.
+                        </p>
+                        {% elif certificate.certificate_type == 'attendance' %}
+                        <p class="certificate-text">
+                            Completou satisfatoriamente o período de aulas com assiduidade exemplar
+                            na Escola de Música Sol Maior.
+                        </p>
+                        {% endif %}
+
+                        <p class="certificate-text">
+                            Demonstrando talento, dedicação e compromisso com a arte musical.
+                        </p>
+                    </div>
+
+                    <!-- Certificate Details -->
+                    <div class="certificate-details">
+                        <div class="detail-item">
+                            <div class="detail-label">Data de Emissão</div>
+                            <div class="detail-value">{{ certificate.issued_at.strftime('%d/%m/%Y') }}</div>
+                        </div>
+
+                        {% if certificate.valid_until %}
+                        <div class="detail-item">
+                            <div class="detail-label">Válido até</div>
+                            <div class="detail-value">{{ certificate.valid_until.strftime('%d/%m/%Y') }}</div>
+                        </div>
+                        {% endif %}
+
+                        <div class="detail-item">
+                            <div class="detail-label">Código do Certificado</div>
+                            <div class="detail-value font-mono">{{ certificate.code }}</div>
+                        </div>
+
+                        {% if certificate.grade %}
+                        <div class="detail-item">
+                            <div class="detail-label">Nota</div>
+                            <div class="detail-value">{{ certificate.grade }}</div>
+                        </div>
+                        {% endif %}
+                    </div>
+
+                    <!-- Footer -->
+                    <div class="certificate-footer">
+                        <p class="text-sm text-gray-600 mb-4">
+                            Emitido em {{ certificate.issued_at.strftime('%d de %B de %Y') }}
+                        </p>
+
+                        <!-- Signatures -->
+                        <div class="signature-section">
+                            <div class="signature-item">
+                                <div class="signature-line"></div>
+                                <div class="signature-name">{{ certificate.issued_by_name or 'Diretor' }}</div>
+                                <div class="signature-title">Diretor</div>
+                            </div>
+
+                            {% if certificate.teacher_name %}
+                            <div class="signature-item">
+                                <div class="signature-line"></div>
+                                <div class="signature-name">{{ certificate.teacher_name }}</div>
+                                <div class="signature-title">Professor</div>
+                            </div>
+                            {% endif %}
+                        </div>
+
+                        <!-- Seal -->
+                        <div class="certificate-seal">
+                            <div class="seal-circle">
+                                <div class="seal-text">
+                                    Sol<br>Maior
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Certificate Info -->
+        <div class="no-print mt-8 bg-white shadow rounded-lg p-6">
+            <h3 class="text-lg font-medium text-gray-900 mb-4">Informações do Certificado</h3>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div>
+                    <dt class="text-sm font-medium text-gray-500">Tipo</dt>
+                    <dd class="mt-1 text-sm text-gray-900">
+                        {% if certificate.certificate_type == 'completion' %}Conclusão
+                        {% elif certificate.certificate_type == 'participation' %}Participação
+                        {% elif certificate.certificate_type == 'achievement' %}Mérito
+                        {% elif certificate.certificate_type == 'attendance' %}Frequência
+                        {% else %}{{ certificate.certificate_type|title }}{% endif %}
+                    </dd>
+                </div>
+
+                <div>
+                    <dt class="text-sm font-medium text-gray-500">Emitido por</dt>
+                    <dd class="mt-1 text-sm text-gray-900">{{ certificate.issued_by_name or 'Sistema' }}</dd>
+                </div>
+
+                <div>
+                    <dt class="text-sm font-medium text-gray-500">Data de Emissão</dt>
+                    <dd class="mt-1 text-sm text-gray-900">{{ certificate.issued_at.strftime('%d/%m/%Y %H:%M') }}</dd>
+                </div>
+
+                {% if certificate.valid_until %}
+                <div>
+                    <dt class="text-sm font-medium text-gray-500">Válido até</dt>
+                    <dd class="mt-1 text-sm text-gray-900">{{ certificate.valid_until.strftime('%d/%m/%Y') }}</dd>
+                </div>
+                {% endif %}
+
+                <div>
+                    <dt class="text-sm font-medium text-gray-500">Código de Verificação</dt>
+                    <dd class="mt-1 text-sm font-mono text-gray-900">{{ certificate.code }}</dd>
+                </div>
+
+                <div>
+                    <dt class="text-sm font-medium text-gray-500">Status</dt>
+                    <dd class="mt-1">
+                        <span class="inline-flex rounded-full px-2 py-1 text-xs font-semibold bg-green-100 text-green-800">
+                            Válido
+                        </span>
+                    </dd>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+function downloadCertificate() {
+    // Placeholder for PDF download functionality
+    alert('Funcionalidade de download em desenvolvimento. Use a impressão do navegador para salvar o certificado.');
+}
+</script>
+{% endblock %}

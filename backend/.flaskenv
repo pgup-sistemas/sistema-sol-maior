@@ -1,0 +1,3 @@
+FLASK_APP=solmaior_backend
+FLASK_ENV=development
+FLASK_DEBUG=1

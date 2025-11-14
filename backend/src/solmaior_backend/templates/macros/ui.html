@@ -1,0 +1,40 @@
+{% macro status_badge(status) %}
+<span class="inline-flex rounded-full px-2 py-1 text-xs font-semibold
+    {% if status == 'completed' %}bg-green-100 text-green-800
+    {% elif status == 'scheduled' %}bg-blue-100 text-blue-800
+    {% elif status == 'cancelled' %}bg-red-100 text-red-800
+    {% elif status == 'no_show' %}bg-orange-100 text-orange-800
+    {% else %}bg-gray-100 text-gray-800{% endif %}">
+    {% if status == 'completed' %}Concluída
+    {% elif status == 'scheduled' %}Agendada
+    {% elif status == 'cancelled' %}Cancelada
+    {% elif status == 'no_show' %}Faltou
+    {% else %}{{ status|title }}{% endif %}
+</span>
+{% endmacro %}
+
+{% macro avatar(initial) %}
+<div class="h-8 w-8 rounded-full bg-gray-200 flex items-center justify-center">
+    <span class="text-xs font-medium text-gray-700">
+        {{ initial|upper }}
+    </span>
+</div>
+{% endmacro %}
+
+{% macro student_cell(name, email, url, initial) %}
+<div class="flex items-center">
+    <div class="flex-shrink-0 h-8 w-8">
+        {{ avatar(initial) }}
+    </div>
+    <div class="ml-3">
+        <div class="text-sm font-medium text-gray-900">
+            <a href="{{ url }}" class="text-primary-600 hover:text-primary-900">
+                {{ name }}
+            </a>
+        </div>
+        <div class="text-sm text-gray-500">
+            {{ email }}
+        </div>
+    </div>
+</div>
+{% endmacro %}

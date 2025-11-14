@@ -1,0 +1,3296 @@
+# SolMaior - Sistema de Gestão Completo para Escolas de Música v4.0
+# SPEC PRODUCTION-READY com melhorias de segurança, pagamentos, validações e observabilidade
+
+metadata:
+  name: SolMaior
+  description: Sistema de gestão completa para escolas de música (Administrativo, Pedagógico, Portal Público, Comunicação e Operações)
+  version: 4.0
+  authors:
+    - name: SolMaior Product / Architecture Team
+  created_at: 2025-11-09
+  updated_at: 2025-11-09
+  target: PRODUCTION_READY
+  contact: arquitetura@solmaior.example
+  changelog:
+    v4.1:
+      - Calendar integration detalhada (FullCalendar.js)
+      - Gateway payment strategy defensiva com fallbacks
+      - Flask production optimizations (Gunicorn, caching)
+      - Tailwind CSS build pipeline completo
+      - Structured logging com correlation IDs
+      - Celery reliability enhancements
+      - Database indexes compostos críticos
+      - Security hardening (CSRF, file upload, headers)
+      - Testing strategy detalhada
+      - Event-driven architecture preparation
+      - Performance optimization guidelines
+    v4.0:
+      - Autenticação JWT completa com RBAC granular
+      - Sistema de pagamentos recorrentes end-to-end
+      - Validações de negócio e constraints de banco
+      - Observabilidade e logging estruturado
+      - Upload de arquivos com segurança
+      - Multi-tenant isolation reforçado
+      - API versionada e paginada
+      - Sistema de preferências de notificação
+      - Feature flags para deploys seguros
+
+governance:
+  tenancy_strategy:
+    type: shared_schema_with_school_id
+    isolation_level: row_level_security
+    middleware: tenant_context_required
+    validation: all_queries_must_filter_by_school_id
+  compliance:
+    - LGPD: true
+    - GDPR: optional
+    - data_retention_policy_days: 3650
+    - data_anonymization: after_3_years_inactive
+    - audit_trail: mandatory
+  backup_policy:
+    frequency: daily
+    retention_days: 30
+    pre_migration_backup: mandatory
+    point_in_time_recovery: enabled
+  data_location:
+    - region_primary: sa-east-1
+    - region_backup: us-east-1
+  security:
+    encryption_at_rest: true
+    encryption_in_transit: true
+    ssl_certificate: letsencrypt
+    password_hashing: bcrypt_rounds_12
+
+tech_stack:
+  backend:
+    framework: Flask >= 2.3
+    orm: SQLAlchemy >= 2.0
+    migrations: Alembic >= 1.12
+    async_tasks: Celery >= 5.3
+    cache: Redis >= 7.0
+    database: PostgreSQL >= 15
+    api_version: v1
+    wsgi_server: Gunicorn
+    worker_formula: (2 * CPU_cores) + 1
+    worker_class: gevent
+    max_requests: 1000
+    timeout: 30
+    keepalive: 5
+    extensions:
+      - Flask-CORS: CORS configuration
+      - Flask-Limiter: rate limiting
+      - Flask-Compress: gzip/brotli compression
+      - Flask-Caching: Redis backend
+      - Flask-WTF: CSRF protection
+      - python-json-logger: structured logging
+  
+  frontend:
+    calendar: FullCalendar.js >= 6.0
+    calendar_alternatives:
+      - TOAST UI Calendar (MIT license, 100% free)
+      - Tui Calendar (modern fork of TOAST)
+    calendar_features:
+      - views: [month, week, day, agenda, list]
+      - drag_and_drop: true
+      - resource_view: true (for rooms)
+      - recurring_events: true
+      - event_constraints: true
+      - timezone_support: true
+    styling: Tailwind CSS >= 3.3
+    tailwind_optimization:
+      - purge_css: true
+      - minification: true
+      - jit_mode: true
+      - critical_css: inline
+    charts: Chart.js
+    forms: Bootstrap >= 5.3
+    optional_spa: React >= 18
+  
+  integrations:
+    file_storage: AWS S3
+    cdn: CloudFront
+    payments:
+      primary:
+        - Asaas (Brasil - PIX/Boleto)
+        strategy: circuit_breaker_with_fallback
+        retry_policy: exponential_backoff_3_attempts
+        idempotency: required
+        webhook_security:
+          - signature_validation: mandatory
+          - ip_whitelist: asaas_ips_only
+          - rate_limiting: specific_endpoint
+      backup:
+        - Stripe (internacional - disabled by default)
+        - Manual processing (always available)
+      reconciliation:
+        - celery_job: hourly_status_check
+        - timeout: 5_minutes
+    email: AWS SES + SMTP fallback
+    sms: Twilio (optional)
+    virus_scan: ClamAV
+  
+  monitoring:
+    metrics: Prometheus
+    visualization: Grafana
+    errors: Sentry
+    logs: CloudWatch Logs
+    uptime: UptimeRobot
+    apm: New Relic (optional)
+    task_monitoring: Flower (Celery)
+    tracing: Jaeger (optional)
+    
+# ==========================================
+# AUTENTICAÇÃO E AUTORIZAÇÃO
+# ==========================================
+authentication:
+  strategy: JWT
+  access_token_expiry: 30min
+  refresh_token_expiry: 7days
+  token_rotation: true
+  password_policy:
+    min_length: 12
+    require_uppercase: true
+    require_lowercase: true
+    require_numbers: true
+    require_special_chars: true
+    prevent_common_passwords: true
+    history_check: last_5_passwords
+  mfa:
+    enabled: optional
+    required_for: [admin, secretary]
+    methods: [totp, sms]
+  session_management:
+    max_concurrent_sessions: 3
+    idle_timeout: 30min
+    absolute_timeout: 8hours
+  rate_limiting:
+    login_attempts: 5_per_15min
+    password_reset: 3_per_hour
+    api_requests: 1000_per_hour
+  account_lockout:
+    failed_attempts: 5
+    lockout_duration: 30min
+    notification: email_to_user
+
+rbac:
+  roles:
+    admin:
+      description: "Proprietário da escola - acesso total"
+      permissions:
+        - "*"
+      scope: school_level
+    
+    secretary:
+      description: "Secretaria - gestão operacional"
+      permissions:
+        - students.read
+        - students.create
+        - students.update
+        - guardians.manage
+        - lessons.read
+        - lessons.create
+        - lessons.update
+        - lessons.cancel
+        - attendance.manage
+        - tickets.read
+        - tickets.handle
+        - reschedules.approve
+        - waitlist.manage
+        - waitlist.convert
+        - contracts.create
+        - contracts.view
+        - renewals.send
+        - renewals.process
+        - payments.view
+        - receipts.generate
+        - rooms.manage
+        - calendar.manage
+      scope: school_level
+    
+    teacher:
+      description: "Professor - gestão pedagógica"
+      permissions:
+        - students.read_assigned
+        - lessons.read_own
+        - lessons.update_own
+        - attendance.mark_own
+        - feedback.create
+        - feedback.read
+        - homework.create
+        - homework.grade
+        - materials.upload
+        - materials.read
+        - availability.manage_own
+        - tickets.create
+        - reschedules.request
+      scope: teacher_level
+    
+    student:
+      description: "Aluno - acesso limitado"
+      permissions:
+        - profile.read_own
+        - profile.update_own
+        - lessons.read_own
+        - attendance.read_own
+        - feedback.read_own
+        - homework.view_own
+        - homework.submit
+        - materials.read_enrolled
+        - materials.purchase
+        - tickets.create_own
+        - renewals.confirm_own
+        - recitals.register
+      scope: student_level
+    
+    guardian:
+      description: "Responsável - acesso aos dados do aluno"
+      permissions:
+        - student.read_child
+        - lessons.read_child
+        - attendance.read_child
+        - feedback.read_child
+        - homework.read_child
+        - payments.view_child
+        - payments.pay
+        - contracts.sign
+        - renewals.confirm
+        - tickets.create_for_child
+      scope: guardian_level
+
+# ==========================================
+# ENTIDADES DO SISTEMA
+# ==========================================
+entities:
+  # ===== CORE SCHOOL / TENANCY =====
+  School:
+    fields:
+      id: uuid|primary_key
+      name: string(200)|required|index
+      tenant_code: string(50)|required|unique|index
+      slug: string(100)|unique
+      address: text
+      city: string(100)
+      state: string(2)
+      zip_code: string(10)
+      country: string(3)|default:'BRA'
+      contact_email: string(255)|required
+      contact_phone: string(20)
+      timezone: string(50)|default:'America/Sao_Paulo'
+      currency: string(3)|default:'BRL'
+      locale: string(10)|default:'pt_BR'
+      logo_url: string(500)
+      website: string(255)
+      plan: enum[freemium, pro, enterprise]|default:freemium
+      max_students: integer|default:50
+      is_active: boolean|default:true
+      trial_ends_at: datetime|nullable
+      created_at: datetime|default:now
+      updated_at: datetime|default:now
+    indexes:
+      - [tenant_code, is_active]
+    constraints:
+      - unique: [tenant_code]
+      - check: max_students > 0
+
+  User:
+    fields:
+      id: uuid|primary_key
+      school_id: uuid|fk:School.id|required|index
+      name: string(200)|required
+      email: string(255)|unique|required|index
+      password_hash: string(255)|required
+      role: enum[admin, secretary, teacher, student, guardian]|required
+      phone: string(20)
+      cpf: string(14)|unique|nullable
+      date_of_birth: date|nullable
+      avatar_url: string(500)
+      is_active: boolean|default:true
+      email_verified: boolean|default:false
+      email_verified_at: datetime|nullable
+      mfa_enabled: boolean|default:false
+      mfa_secret: string(255)|nullable
+      last_login_at: datetime|nullable
+      last_login_ip: string(45)
+      failed_login_attempts: integer|default:0
+      locked_until: datetime|nullable
+      password_changed_at: datetime|default:now
+      must_change_password: boolean|default:false
+      preferences: json|default:{}
+      created_at: datetime|default:now
+      updated_at: datetime|default:now
+    indexes:
+      - [school_id, email]
+      - [school_id, role]
+      - [email]
+    constraints:
+      - unique: [email]
+      - check: failed_login_attempts >= 0
+
+  RefreshToken:
+    fields:
+      id: uuid|primary_key
+      user_id: uuid|fk:User.id|required|index
+      token_hash: string(255)|required|unique
+      expires_at: datetime|required
+      is_revoked: boolean|default:false
+      revoked_at: datetime|nullable
+      device_info: string(500)
+      ip_address: string(45)
+      created_at: datetime|default:now
+    indexes:
+      - [user_id, is_revoked]
+      - [token_hash]
+
+  PasswordHistory:
+    fields:
+      id: uuid|primary_key
+      user_id: uuid|fk:User.id|required|index
+      password_hash: string(255)|required
+      created_at: datetime|default:now
+    indexes:
+      - [user_id, created_at]
+
+  # ===== GUARDIAN & STUDENT =====
+  Guardian:
+    fields:
+      id: uuid|primary_key
+      school_id: uuid|fk:School.id|required|index
+      user_id: uuid|fk:User.id|nullable|unique
+      name: string(200)|required
+      relationship: enum[mother, father, guardian, other]|required
+      cpf: string(14)|unique|nullable
+      rg: string(20)|nullable
+      phone: string(20)
+      phone_secondary: string(20)
+      email: string(255)
+      address: text
+      city: string(100)
+      state: string(2)
+      zip_code: string(10)
+      authorized_pickup: boolean|default:true
+      emergency_contact: boolean|default:false
+      created_at: datetime|default:now
+      updated_at: datetime|default:now
+    indexes:
+      - [school_id]
+      - [cpf]
+
+  Student:
+    fields:
+      id: uuid|primary_key
+      school_id: uuid|fk:School.id|required|index
+      user_id: uuid|fk:User.id|nullable|unique
+      registration_number: string(50)|unique
+      name: string(200)|required
+      date_of_birth: date|required
+      email: string(255)|unique|nullable
+      phone: string(20)
+      cpf: string(14)|unique|nullable
+      rg: string(20)|nullable
+      address: text
+      city: string(100)
+      state: string(2)
+      zip_code: string(10)
+      status: enum[active, inactive, graduated, suspended]|default:active
+      enrollment_date: date|default:today
+      graduation_date: date|nullable
+      photo_url: string(500)
+      medical_info: text
+      allergies: text
+      emergency_contact_name: string(200)
+      emergency_contact_phone: string(20)
+      notes: text
+      created_at: datetime|default:now
+      updated_at: datetime|default:now
+    indexes:
+      - [school_id, status]
+      - [registration_number]
+      - [email]
+
+  StudentGuardian:
+    fields:
+      id: uuid|primary_key
+      student_id: uuid|fk:Student.id|required|index
+      guardian_id: uuid|fk:Guardian.id|required|index
+      is_primary: boolean|default:false
+      is_financial_responsible: boolean|default:false
+      can_authorize_medical: boolean|default:false
+      created_at: datetime|default:now
+    constraints:
+      - unique: [student_id, guardian_id]
+
+  # ===== COURSES & TEACHERS =====
+  Course:
+    fields:
+      id: uuid|primary_key
+      school_id: uuid|fk:School.id|required|index
+      name: string(200)|required
+      slug: string(100)
+      instrument: string(100)|required
+      level: enum[beginner, intermediate, advanced]|required
+      duration_weeks: integer|default:52
+      lessons_per_week: integer|default:1
+      lesson_duration: integer|enum[30,45,60]|default:60
+      group_allowed: boolean|default:true
+      max_group_size: integer|default:4
+      min_age: integer|nullable
+      max_age: integer|nullable
+      description: text
+      requirements: text
+      monthly_price: decimal(10,2)|default:0.00
+      enrollment_fee: decimal(10,2)|default:0.00
+      material_fee: decimal(10,2)|default:0.00
+      is_active: boolean|default:true
+      display_order: integer|default:0
+      created_at: datetime|default:now
+      updated_at: datetime|default:now
+    indexes:
+      - [school_id, is_active]
+      - [instrument]
+    constraints:
+      - check: duration_weeks > 0
+      - check: max_group_size > 0
+      - check: monthly_price >= 0
+
+  Teacher:
+    fields:
+      id: uuid|primary_key
+      school_id: uuid|fk:School.id|required|index
+      user_id: uuid|fk:User.id|nullable|unique
+      name: string(200)|required
+      specialization: string(255)
+      bio: text
+      email: string(255)
+      phone: string(20)
+      cpf: string(14)|unique|nullable
+      rg: string(20)|nullable
+      hire_date: date|default:today
+      contract_type: enum[clt, pj, freelance]|default:freelance
+      hourly_rate: decimal(10,2)|default:0.00
+      commission_rate: decimal(5,2)|default:0.00
+      bank_account: string(50)
+      pix_key: string(100)
+      is_active: boolean|default:true
+      photo_url: string(500)
+      created_at: datetime|default:now
+      updated_at: datetime|default:now
+    indexes:
+      - [school_id, is_active]
+
+  TeacherCourse:
+    fields:
+      id: uuid|primary_key
+      teacher_id: uuid|fk:Teacher.id|required|index
+      course_id: uuid|fk:Course.id|required|index
+      can_teach_group: boolean|default:true
+      preferred_level: enum[beginner, intermediate, advanced]|nullable
+      created_at: datetime|default:now
+    constraints:
+      - unique: [teacher_id, course_id]
+
+  # ===== ROOMS & AVAILABILITY =====
+  Room:
+    fields:
+      id: uuid|primary_key
+      school_id: uuid|fk:School.id|required|index
+      name: string(100)|required
+      code: string(20)|unique
+      capacity: integer|default:1
+      floor: integer|nullable
+      equipment: json|default:[]
+      is_available: boolean|default:true
+      notes: text
+      created_at: datetime|default:now
+      updated_at: datetime|default:now
+    indexes:
+      - [school_id, is_available]
+    constraints:
+      - unique: [school_id, code]
+      - check: capacity > 0
+
+  Availability:
+    fields:
+      id: uuid|primary_key
+      teacher_id: uuid|fk:Teacher.id|required|index
+      day_of_week: integer|required|range(0,6)
+      start_time: time|required
+      end_time: time|required
+      default_duration: integer|enum[30,45,60]|default:60
+      room_id: uuid|fk:Room.id|nullable
+      is_recurring: boolean|default:true
+      valid_from: date|default:today
+      valid_until: date|nullable
+      is_active: boolean|default:true
+      created_at: datetime|default:now
+      updated_at: datetime|default:now
+    indexes:
+      - [teacher_id, day_of_week]
+    constraints:
+      - check: end_time > start_time
+      - check: day_of_week >= 0 AND day_of_week <= 6
+
+  # ===== LESSONS & ATTENDANCE =====
+  Lesson:
+    fields:
+      id: uuid|primary_key
+      school_id: uuid|fk:School.id|required|index
+      teacher_id: uuid|fk:Teacher.id|required|index
+      room_id: uuid|fk:Room.id|required|index
+      course_id: uuid|fk:Course.id|required|index
+      is_group: boolean|default:false
+      max_students: integer|default:1
+      date: date|required|index
+      start_time: time|required
+      end_time: time|required
+      duration: integer|enum[30,45,60]|default:60
+      status: enum[scheduled, confirmed, completed, cancelled, rescheduled]|default:scheduled
+      cancellation_reason: text|nullable
+      cancelled_by_id: uuid|fk:User.id|nullable
+      cancelled_at: datetime|nullable
+      makeup_lesson: boolean|default:false
+      original_lesson_id: uuid|fk:Lesson.id|nullable
+      notes: text
+      created_at: datetime|default:now
+      updated_at: datetime|default:now
+    indexes:
+      - [school_id, date, status]
+      - [teacher_id, date]
+      - [room_id, date]
+      - composite_unique: [room_id, date, start_time]
+    constraints:
+      - check: end_time > start_time
+      - check: max_students > 0
+      - unique: [room_id, date, start_time] WHERE status NOT IN ['cancelled', 'rescheduled']
+
+  LessonStudent:
+    fields:
+      id: uuid|primary_key
+      lesson_id: uuid|fk:Lesson.id|required|index
+      student_id: uuid|fk:Student.id|required|index
+      enrollment_status: enum[enrolled, waitlist, dropped]|default:enrolled
+      enrolled_at: datetime|default:now
+      dropped_at: datetime|nullable
+      created_at: datetime|default:now
+    constraints:
+      - unique: [lesson_id, student_id]
+
+  Attendance:
+    fields:
+      id: uuid|primary_key
+      lesson_id: uuid|fk:Lesson.id|required|index
+      student_id: uuid|fk:Student.id|required|index
+      status: enum[present, absent, justified, late]|default:present
+      arrival_time: time|nullable
+      justification: text|nullable
+      marked_by_id: uuid|fk:User.id|required
+      marked_at: datetime|default:now
+      notes: text
+      created_at: datetime|default:now
+      updated_at: datetime|default:now
+    indexes:
+      - [lesson_id, student_id]
+    constraints:
+      - unique: [lesson_id, student_id]
+
+  # ===== CONTRACTS & ENROLLMENTS =====
+  Contract:
+    fields:
+      id: uuid|primary_key
+      school_id: uuid|fk:School.id|required|index
+      student_id: uuid|fk:Student.id|required|index
+      course_id: uuid|fk:Course.id|required|index
+      guardian_id: uuid|fk:Guardian.id|nullable|index
+      contract_number: string(50)|unique
+      start_date: date|required
+      end_date: date|required
+      monthly_amount: decimal(10,2)|required
+      enrollment_fee: decimal(10,2)|default:0.00
+      material_fee: decimal(10,2)|default:0.00
+      discount_percentage: decimal(5,2)|default:0.00
+      discount_reason: text|nullable
+      payment_day: integer|range(1,28)|default:5
+      pdf_document_url: string(500)
+      signed_pdf_url: string(500)|nullable
+      status: enum[draft, pending_signature, signed, active, expired, cancelled]|default:draft
+      signed_at: datetime|nullable
+      signed_by_id: uuid|fk:User.id|nullable
+      ip_address: string(45)|nullable
+      notes: text
+      created_at: datetime|default:now
+      updated_at: datetime|default:now
+    indexes:
+      - [school_id, status]
+      - [student_id]
+      - [contract_number]
+    constraints:
+      - check: end_date > start_date
+      - check: monthly_amount >= 0
+      - check: payment_day >= 1 AND payment_day <= 28
+      - unique: [contract_number]
+
+  # ===== PAGAMENTOS COMPLETO =====
+  PaymentPlan:
+    fields:
+      id: uuid|primary_key
+      school_id: uuid|fk:School.id|required|index
+      name: string(100)|required
+      description: text
+      billing_cycle: enum[monthly, quarterly, semiannual, annual]|default:monthly
+      amount: decimal(10,2)|required
+      setup_fee: decimal(10,2)|default:0.00
+      is_active: boolean|default:true
+      created_at: datetime|default:now
+      updated_at: datetime|default:now
+    constraints:
+      - check: amount >= 0
+
+  Subscription:
+    fields:
+      id: uuid|primary_key
+      school_id: uuid|fk:School.id|required|index
+      student_id: uuid|fk:Student.id|required|index
+      contract_id: uuid|fk:Contract.id|required|index
+      plan_id: uuid|fk:PaymentPlan.id|required
+      status: enum[active, suspended, cancelled, pending]|default:pending
+      billing_cycle: enum[monthly, quarterly, semiannual, annual]|default:monthly
+      amount: decimal(10,2)|required
+      start_date: date|required
+      next_billing_date: date|required
+      last_billing_date: date|nullable
+      cancelled_at: datetime|nullable
+      cancellation_reason: text|nullable
+      trial_end_date: date|nullable
+      auto_renew: boolean|default:true
+      created_at: datetime|default:now
+      updated_at: datetime|default:now
+    indexes:
+      - [school_id, status]
+      - [student_id]
+      - [next_billing_date]
+
+  Payment:
+    fields:
+      id: uuid|primary_key
+      school_id: uuid|fk:School.id|required|index
+      subscription_id: uuid|fk:Subscription.id|nullable|index
+      student_id: uuid|fk:Student.id|required|index
+      amount: decimal(10,2)|required
+      due_date: date|required|index
+      paid_at: datetime|nullable
+      payment_method: enum[credit_card, boleto, pix, cash, bank_transfer, check]|default:boleto
+      status: enum[pending, processing, paid, overdue, cancelled, refunded, failed]|default:pending
+      gateway: enum[stripe, asaas, mercadopago, manual]|nullable
+      gateway_transaction_id: string(255)|nullable
+      gateway_payment_url: string(500)|nullable
+      boleto_code: string(100)|nullable
+      pix_qrcode: text|nullable
+      pix_code: text|nullable
+      installment_number: integer|default:1
+      total_installments: integer|default:1
+      discount_amount: decimal(10,2)|default:0.00
+      interest_amount: decimal(10,2)|default:0.00
+      penalty_amount: decimal(10,2)|default:0.00
+      total_paid: decimal(10,2)|default:0.00
+      description: text
+      notes: text
+      processed_by_id: uuid|fk:User.id|nullable
+      created_at: datetime|default:now
+      updated_at: datetime|default:now
+    indexes:
+      - [school_id, status]
+      - [student_id, due_date]
+      - [gateway_transaction_id]
+      - [status, due_date]
+    constraints:
+      - check: amount >= 0
+      - check: total_installments > 0
+      - check: installment_number > 0
+
+  PaymentReceipt:
+    fields:
+      id: uuid|primary_key
+      payment_id: uuid|fk:Payment.id|required|unique
+      receipt_number: string(50)|unique|required
+      pdf_file_url: string(500)|required
+      issued_at: datetime|default:now
+      issued_by_id: uuid|fk:User.id|required
+      created_at: datetime|default:now
+    indexes:
+      - [receipt_number]
+
+  Invoice:
+    fields:
+      id: uuid|primary_key
+      school_id: uuid|fk:School.id|required|index
+      student_id: uuid|fk:Student.id|required|index
+      invoice_number: string(50)|unique|required
+      issue_date: date|default:today
+      due_date: date|required
+      subtotal: decimal(10,2)|required
+      discount: decimal(10,2)|default:0.00
+      taxes: decimal(10,2)|default:0.00
+      total: decimal(10,2)|required
+      status: enum[draft, sent, paid, overdue, cancelled]|default:draft
+      pdf_url: string(500)|nullable
+      payment_id: uuid|fk:Payment.id|nullable
+      notes: text
+      created_at: datetime|default:now
+      updated_at: datetime|default:now
+    indexes:
+      - [school_id, status]
+      - [invoice_number]
+
+  InvoiceItem:
+    fields:
+      id: uuid|primary_key
+      invoice_id: uuid|fk:Invoice.id|required|index
+      description: string(255)|required
+      quantity: integer|default:1
+      unit_price: decimal(10,2)|required
+      total: decimal(10,2)|required
+      created_at: datetime|default:now
+    constraints:
+      - check: quantity > 0
+
+  # ===== CERTIFICATES =====
+  Certificate:
+    fields:
+      id: uuid|primary_key
+      school_id: uuid|fk:School.id|required|index
+      student_id: uuid|fk:Student.id|required|index
+      course_id: uuid|fk:Course.id|required|index
+      issue_date: date|default:today
+      code: string(50)|unique|required
+      validation_url: string(500)
+      pdf_file_url: string(500)|required
+      hours_completed: integer|default:0
+      grade: decimal(4,2)|nullable
+      issued_by_id: uuid|fk:User.id|required
+      template_used: string(100)
+      notes: text
+      created_at: datetime|default:now
+    indexes:
+      - [code]
+      - [student_id]
+
+  # ===== MATERIALS & RESOURCES =====
+  EducationalMaterial:
+    fields:
+      id: uuid|primary_key
+      school_id: uuid|fk:School.id|required|index
+      title: string(255)|required
+      description: text
+      category: enum[sheet_music, exercise, theory, video, audio, other]|default:sheet_music
+      file_url: string(500)|required
+      file_size_bytes: bigint|nullable
+      file_type: string(50)
+      thumbnail_url: string(500)
+      price: decimal(10,2)|default:0.00
+      is_paid: boolean|default:false
+      visible_to_public: boolean|default:false
+      visible_to_students: boolean|default:true
+      download_count: integer|default:0
+      uploaded_by_id: uuid|fk:User.id|required
+      course_id: uuid|fk:Course.id|nullable|index
+      tags: json|default:[]
+      is_active: boolean|default:true
+      created_at: datetime|default:now
+      updated_at: datetime|default:now
+    indexes:
+      - [school_id, is_active]
+      - [course_id]
+      - [is_paid]
+
+  MaterialPurchase:
+    fields:
+      id: uuid|primary_key
+      material_id: uuid|fk:EducationalMaterial.id|required|index
+      student_id: uuid|fk:Student.id|required|index
+      payment_id: uuid|fk:Payment.id|required
+      amount: decimal(10,2)|required
+      purchased_at: datetime|default:now
+    constraints:
+      - unique: [material_id, student_id]
+
+  PublicResource:
+    fields:
+      id: uuid|primary_key
+      school_id: uuid|fk:School.id|required|index
+      title: string(255)|required
+      description: text
+      resource_type: enum[pdf, video, audio, link, article]|required
+      file_url: string(500)|nullable
+      external_url: string(500)|nullable
+      thumbnail_url: string(500)
+      views_count: integer|default:0
+      uploaded_by_id: uuid|fk:User.id|required
+      published: boolean|default:true
+      published_at: datetime|nullable
+      tags: json|default:[]
+      created_at: datetime|default:now
+      updated_at: datetime|default:now
+    indexes:
+      - [school_id, published]
+
+  # ===== RECITALS =====
+  Recital:
+    fields:
+      id: uuid|primary_key
+      school_id: uuid|fk:School.id|required|index
+      title: string(255)|required
+      description: text
+      date: datetime|required|index
+      location: string(255)|required
+      address: text
+      type: enum[individual, group, mixed]|default:mixed
+      capacity: integer|nullable
+      base_fee: decimal(10,2)|default:0.00
+      registration_deadline: datetime|nullable
+      status: enum[draft, published, registrations_open, registrations_closed, completed, cancelled]|default:draft
+      poster_url: string(500)
+      program_pdf_url: string(500)
+      created_by_id: uuid|fk:User.id|required
+      created_at: datetime|default:now
+      updated_at: datetime|default:now
+    indexes:
+      - [school_id, status]
+      - [date]
+
+  RecitalParticipant:
+    fields:
+      id: uuid|primary_key
+      recital_id: uuid|fk:Recital.id|required|index
+      student_id: uuid|fk:Student.id|required|index
+      guardian_id: uuid|fk:Guardian.id|nullable
+      confirmation_status: enum[invited, confirmed, declined, waitlist]|default:invited
+      confirmed_at: datetime|nullable
+      performance_type: enum[solo, group, ensemble]|default:solo
+      performance_order: integer|nullable
+      piece_title: string(255)
+      piece_composer: string(255)
+      additional_fee: decimal(10,2)|default:0.00
+      payment_status: enum[pending, paid, exempt, refunded]|default:pending
+      payment_id: uuid|fk:Payment.id|nullable
+      notes: text
+      created_at: datetime|default:now
+      updated_at: datetime|default:now
+    indexes:
+      - [recital_id, student_id]
+    constraints:
+      - unique: [recital_id, student_id]
+
+  # ===== COMMUNICATION & TICKETS =====
+  CommunicationTicket:
+    fields:
+      id: uuid|primary_key
+      school_id: uuid|fk:School.id|required|index
+      ticket_number: string(50)|unique|required
+      created_by_id: uuid|fk:User.id|required|index
+      assigned_to_id: uuid|fk:User.id|nullable|index
+      subject: string(255)|required
+      message: text|required
+      type: enum[absence_notice, reschedule_request, info_request, complaint, suggestion, other]|default:info_request
+      priority: enum[low, medium, high, urgent]|default:medium
+      related_lesson_id: uuid|fk:Lesson.id|nullable
+      related_student_id: uuid|fk:Student.id|nullable
+      status: enum[open, in_review, waiting_response, resolved, rejected, closed]|default:open
+      resolution_note: text|nullable
+      created_at: datetime|default:now
+      assigned_at: datetime|nullable
+      resolved_at: datetime|nullable
+      closed_at: datetime|nullable
+      updated_at: datetime|default:now
+    indexes:
+      - [school_id, status]
+      - [ticket_number]
+      - [created_by_id]
+      - [assigned_to_id]
+
+  TicketMessage:
+    fields:
+      id: uuid|primary_key
+      ticket_id: uuid|fk:CommunicationTicket.id|required|index
+      user_id: uuid|fk:User.id|required
+      message: text|required
+      is_internal: boolean|default:false
+      attachments: json|default:[]
+      created_at: datetime|default:now
+    indexes:
+      - [ticket_id, created_at]
+
+  LessonReschedule:
+    fields:
+      id: uuid|primary_key
+      school_id: uuid|fk:School.id|required|index
+      ticket_id: uuid|fk:CommunicationTicket.id|nullable
+      original_lesson_id: uuid|fk:Lesson.id|required|index
+      new_lesson_id: uuid|fk:Lesson.id|nullable|index
+      initiated_by: enum[student, teacher, school]|required
+      requested_by_id: uuid|fk:User.id|required
+      justification: text|required
+      approval_status: enum[pending, approved, declined]|default:pending
+      approved_by_id: uuid|fk:User.id|nullable
+      approved_at: datetime|nullable
+      new_date: date|nullable
+      new_start_time: time|nullable
+      new_end_time: time|nullable
+      new_room_id: uuid|fk:Room.id|nullable
+      reason_for_decline: text|nullable
+      created_at: datetime|default:now
+      updated_at: datetime|default:now
+    indexes:
+      - [school_id, approval_status]
+      - [original_lesson_id]
+
+  # ===== WAITLIST ASSISTIDA =====
+  WaitlistEntry:
+    fields:
+      id: uuid|primary_key
+      school_id: uuid|fk:School.id|required|index
+      student_id: uuid|fk:Student.id|required|index
+      course_id: uuid|fk:Course.id|required|index
+      preferred_teacher_id: uuid|fk:Teacher.id|nullable
+      preferred_day: integer|range(0,6)|nullable
+      preferred_time: time|nullable
+      preferred_duration: integer|enum[30,45,60]|nullable
+      requested_at: datetime|default:now
+      status: enum[waiting, available, notified, converted, expired, cancelled]|default:waiting
+      priority: integer|default:0
+      available_slot_id: uuid|fk:Lesson.id|nullable
+      notified_at: datetime|nullable
+      converted_by_id: uuid|fk:User.id|nullable
+      converted_at: datetime|nullable
+      expires_at: datetime|nullable
+      notes: text|nullable
+      created_at: datetime|default:now
+      updated_at: datetime|default:now
+    indexes:
+      - [school_id, status]
+      - [student_id]
+      - [course_id]
+      - [status, priority]
+
+  # ===== ENROLLMENT RENEWAL =====
+  EnrollmentRenewal:
+    fields:
+      id: uuid|primary_key
+      school_id: uuid|fk:School.id|required|index
+      student_id: uuid|fk:Student.id|required|index
+      course_id: uuid|fk:Course.id|required|index
+      previous_contract_id: uuid|fk:Contract.id|nullable
+      new_contract_id: uuid|fk:Contract.id|nullable
+      renewal_year: integer|required
+      renewal_period: string(20)
+      status: enum[pending, confirmed, declined, expired]|default:pending
+      sent_at: datetime|default:now
+      reminder_sent_at: datetime|nullable
+      confirmed_at: datetime|nullable
+      declined_at: datetime|nullable
+      confirmed_by_guardian_id: uuid|fk:Guardian.id|nullable
+      decline_reason: text|nullable
+      reserved_lesson_slot_id: uuid|fk:Lesson.id|nullable
+      new_monthly_amount: decimal(10,2)|nullable
+      discount_offered: decimal(5,2)|default:0.00
+      early_bird_discount: boolean|default:false
+      financial_projection_id: uuid|fk:FinancialProjection.id|nullable
+      notes: text|nullable
+      expires_at: datetime|nullable
+      created_at: datetime|default:now
+      updated_at: datetime|default:now
+    indexes:
+      - [school_id, renewal_year, status]
+      - [student_id]
+
+  FinancialProjection:
+    fields:
+      id: uuid|primary_key
+      school_id: uuid|fk:School.id|required|index
+      projection_year: integer|required
+      projection_month: integer|nullable
+      total_students_active: integer|default:0
+      total_students_expected: integer|default:0
+      total_renewals_sent: integer|default:0
+      total_renewals_confirmed: integer|default:0
+      total_renewals_declined: integer|default:0
+      total_renewals_pending: integer|default:0
+      renewal_rate_percentage: decimal(5,2)|default:0.00
+      expected_revenue_monthly: decimal(12,2)|default:0.00
+      expected_revenue_annual: decimal(12,2)|default:0.00
+      confirmed_revenue_monthly: decimal(12,2)|default:0.00
+      confirmed_revenue_annual: decimal(12,2)|default:0.00
+      pending_revenue: decimal(12,2)|default:0.00
+      projected_churn_rate: decimal(5,2)|default:0.00
+      last_calculated_at: datetime|default:now
+      notes: text
+      created_at: datetime|default:now
+      updated_at: datetime|default:now
+    indexes:
+      - [school_id, projection_year]
+    constraints:
+      - unique: [school_id, projection_year, projection_month]
+
+  # ===== PEDAGOGICAL FEATURES =====
+  StudentFeedback:
+    fields:
+      id: uuid|primary_key
+      school_id: uuid|fk:School.id|required|index
+      student_id: uuid|fk:Student.id|required|index
+      teacher_id: uuid|fk:Teacher.id|required|index
+      lesson_id: uuid|fk:Lesson.id|nullable
+      feedback_type: enum[progress, behavior, achievement, concern]|default:progress
+      comment: text|required
+      rating: integer|range(1,5)|nullable
+      technical_skills: integer|range(1,5)|nullable
+      musical_expression: integer|range(1,5)|nullable
+      practice_habits: integer|range(1,5)|nullable
+      attitude: integer|range(1,5)|nullable
+      visible_to_student: boolean|default:true
+      visible_to_guardian: boolean|default:true
+      created_at: datetime|default:now
+      updated_at: datetime|default:now
+    indexes:
+      - [student_id, created_at]
+      - [teacher_id]
+
+  Homework:
+    fields:
+      id: uuid|primary_key
+      school_id: uuid|fk:School.id|required|index
+      course_id: uuid|fk:Course.id|required|index
+      student_id: uuid|fk:Student.id|required|index
+      teacher_id: uuid|fk:Teacher.id|required|index
+      lesson_id: uuid|fk:Lesson.id|nullable
+      title: string(255)|required
+      description: text|required
+      instructions: text
+      assigned_date: date|default:today
+      due_date: date|required
+      submission_type: enum[file, text, video, audio, link]|default:file
+      max_file_size_mb: integer|default:10
+      submitted_at: datetime|nullable
+      submitted_file_url: string(500)|nullable
+      submitted_content: text|nullable
+      status: enum[assigned, submitted, graded, late, missing]|default:assigned
+      grade: decimal(4,2)|nullable
+      max_grade: decimal(4,2)|default:10.00
+      feedback_comment: text|nullable
+      graded_by_id: uuid|fk:User.id|nullable
+      graded_at: datetime|nullable
+      created_at: datetime|default:now
+      updated_at: datetime|default:now
+    indexes:
+      - [student_id, due_date]
+      - [teacher_id]
+      - [status]
+
+  # ===== NOTIFICATIONS =====
+  NotificationPreference:
+    fields:
+      id: uuid|primary_key
+      user_id: uuid|fk:User.id|required|unique
+      email_enabled: boolean|default:true
+      sms_enabled: boolean|default:false
+      push_enabled: boolean|default:true
+      lesson_reminders: boolean|default:true
+      payment_reminders: boolean|default:true
+      reschedule_notifications: boolean|default:true
+      feedback_notifications: boolean|default:true
+      homework_notifications: boolean|default:true
+      recital_notifications: boolean|default:true
+      marketing_emails: boolean|default:false
+      reminder_hours_before: integer|default:24
+      created_at: datetime|default:now
+      updated_at: datetime|default:now
+
+  Notification:
+    fields:
+      id: uuid|primary_key
+      school_id: uuid|fk:School.id|required|index
+      user_id: uuid|fk:User.id|required|index
+      title: string(255)|required
+      message: text|required
+      type: enum[info, warning, success, error, reminder]|default:info
+      category: enum[lesson, payment, ticket, homework, feedback, recital, system, renewal, waitlist]|required
+      priority: enum[low, medium, high]|default:medium
+      action_url: string(500)|nullable
+      action_label: string(100)|nullable
+      read: boolean|default:false
+      read_at: datetime|nullable
+      sent_email: boolean|default:false
+      sent_sms: boolean|default:false
+      sent_push: boolean|default:false
+      related_entity_type: string(100)|nullable
+      related_entity_id: uuid|nullable
+      expires_at: datetime|nullable
+      created_at: datetime|default:now
+    indexes:
+      - [user_id, read, created_at]
+      - [school_id, created_at]
+
+  # ===== ACADEMIC CALENDAR =====
+  AcademicCalendar:
+    fields:
+      id: uuid|primary_key
+      school_id: uuid|fk:School.id|required|index
+      title: string(255)|required
+      description: text
+      start_date: date|required
+      end_date: date|required
+      type: enum[holiday, break, recital_period, enrollment_period, exam_period, event]|required
+      blocks_scheduling: boolean|default:true
+      is_recurring: boolean|default:false
+      recurrence_pattern: enum[yearly, monthly, weekly]|nullable
+      color_hex: string(7)|default:'#3B82F6'
+      created_by_id: uuid|fk:User.id|required
+      created_at: datetime|default:now
+      updated_at: datetime|default:now
+    indexes:
+      - [school_id, start_date, end_date]
+    constraints:
+      - check: end_date >= start_date
+
+  # ===== LESSON MEDIA =====
+  LessonMedia:
+    fields:
+      id: uuid|primary_key
+      lesson_id: uuid|fk:Lesson.id|required|index
+      title: string(255)|required
+      description: text
+      media_type: enum[video, audio, document, image]|required
+      file_url: string(500)|nullable
+      external_url: string(500)|nullable
+      duration_seconds: integer|nullable
+      thumbnail_url: string(500)
+      uploaded_by_id: uuid|fk:User.id|required
+      visible_to_students: boolean|default:true
+      download_allowed: boolean|default:false
+      views_count: integer|default:0
+      created_at: datetime|default:now
+      updated_at: datetime|default:now
+    indexes:
+      - [lesson_id]
+
+  # ===== AUDIT & COMPLIANCE =====
+  AuditLog:
+    fields:
+      id: uuid|primary_key
+      school_id: uuid|fk:School.id|required|index
+      entity_type: string(100)|required
+      entity_id: uuid|required
+      action: enum[create, update, delete, view, export, login, logout]|required
+      user_id: uuid|fk:User.id|required|index
+      user_role: string(50)
+      ip_address: string(45)
+      user_agent: string(500)
+      changes: json|nullable
+      previous_values: json|nullable
+      new_values: json|nullable
+      reason: text|nullable
+      timestamp: datetime|default:now
+    indexes:
+      - [school_id, timestamp]
+      - [entity_type, entity_id]
+      - [user_id, timestamp]
+      - [action, timestamp]
+
+  DataExport:
+    fields:
+      id: uuid|primary_key
+      school_id: uuid|fk:School.id|required|index
+      requested_by_id: uuid|fk:User.id|required
+      export_type: enum[students, payments, lessons, full_backup]|required
+      status: enum[pending, processing, completed, failed]|default:pending
+      file_url: string(500)|nullable
+      file_size_bytes: bigint|nullable
+      expires_at: datetime|nullable
+      error_message: text|nullable
+      requested_at: datetime|default:now
+      completed_at: datetime|nullable
+    indexes:
+      - [school_id, status]
+
+  # ===== FILE UPLOADS =====
+  FileUpload:
+    fields:
+      id: uuid|primary_key
+      school_id: uuid|fk:School.id|required|index
+      uploaded_by_id: uuid|fk:User.id|required
+      original_filename: string(255)|required
+      stored_filename: string(255)|required
+      file_path: string(500)|required
+      file_url: string(500)|required
+      file_type: string(100)|required
+      file_size_bytes: bigint|required
+      mime_type: string(100)
+      entity_type: string(100)|nullable
+      entity_id: uuid|nullable
+      virus_scan_status: enum[pending, clean, infected, failed]|default:pending
+      virus_scan_at: datetime|nullable
+      is_public: boolean|default:false
+      download_count: integer|default:0
+      created_at: datetime|default:now
+      expires_at: datetime|nullable
+    indexes:
+      - [school_id, entity_type, entity_id]
+      - [virus_scan_status]
+    constraints:
+      - check: file_size_bytes > 0
+      - check: file_size_bytes <= 52428800
+
+# ==========================================
+# BUSINESS RULES & VALIDATIONS
+# ==========================================
+business_rules:
+  multi_tenant:
+    - "CRITICAL: ALL queries must filter by school_id to prevent data leakage"
+    - "Middleware must inject school_id from JWT token"
+    - "Row-level security policies in PostgreSQL as backup"
+    - "Users cannot access data from other schools under any circumstance"
+  
+  authentication:
+    - "Passwords must meet complexity requirements (12+ chars, mixed case, numbers, special)"
+    - "Failed login attempts lock account after 5 tries for 30 minutes"
+    - "JWT access tokens expire after 30 minutes"
+    - "Refresh tokens valid for 7 days, rotate on use"
+    - "MFA required for admin and secretary roles"
+    - "Password history prevents reuse of last 5 passwords"
+  
+  scheduling:
+    - "Lessons cannot overlap for same room (enforced by unique constraint)"
+    - "Teacher availability must be checked before scheduling"
+    - "Academic calendar blocks scheduling during holidays/breaks"
+    - "Group lessons limited by course.max_group_size"
+    - "Room capacity must not be exceeded"
+    - "Minimum 15 minutes buffer between lessons for same teacher"
+  
+  communication:
+    - "All absence notices and reschedule requests go through CommunicationTicket"
+    - "Student absences require justification and secretary approval"
+    - "Teacher absences mandate makeup lessons scheduled by secretary"
+    - "Tickets auto-escalate to 'urgent' if unresolved after 48 hours"
+    - "Email notifications sent for all ticket status changes"
+  
+  waitlist:
+    - "Waitlist is assistive, not automatic"
+    - "System flags entries as 'available' when matching slots open"
+    - "Secretary/admin manually converts waitlist to enrollment"
+    - "Conversion process is audited in AuditLog"
+    - "Waitlist entries expire after 90 days if not converted"
+    - "Priority system for waitlist (first-come-first-served + manual priority)"
+  
+  renewals:
+    - "EnrollmentRenewal invitations sent in batch end-of-year"
+    - "Confirmation reserves student's prior slot if available"
+    - "If slot unavailable, creates waitlist entry automatically"
+    - "Early bird discount for confirmations within 30 days"
+    - "Expired renewals (60 days) move student to inactive status"
+    - "Guardians must digitally sign new contract to confirm"
+  
+  payments:
+    - "Subscriptions generate Payment records automatically based on billing_cycle"
+    - "Overdue payments trigger automated reminders at: 3, 7, 15 days"
+    - "Students with 2+ overdue payments are automatically suspended"
+    - "Payment receipts generated immediately upon payment confirmation"
+    - "Refunds require admin approval and are audited"
+    - "Partial payments allowed with manual processing"
+  
+  financial_projection:
+    - "Recalculated nightly via Celery task"
+    - "Aggregates confirmed renewals for revenue forecasting"
+    - "Churn rate calculated from previous year data"
+    - "Dashboard shows real-time confirmed vs pending renewals"
+  
+  pedagogical:
+    - "Feedbacks recorded by teachers visible to students and guardians"
+    - "Homework submissions timestamped; late submissions flagged"
+    - "Grades on 0-10 scale, configurable per school"
+    - "Attendance marked only by assigned teacher or admin"
+    - "Lesson media visible only to enrolled students"
+  
+  recitals:
+    - "Participants confirm presence via portal"
+    - "Additional fees for costumes, venue, etc. billed separately"
+    - "Registration deadline enforced (no late registrations)"
+    - "Capacity limits enforced at database level"
+  
+  materials:
+    - "Free materials accessible to all enrolled students"
+    - "Paid materials require payment before download"
+    - "Public resources visible on portal without login"
+    - "Virus scan mandatory for all uploads before availability"
+  
+  compliance:
+    - "All user actions logged in AuditLog with IP and timestamp"
+    - "Personal data export available to users (LGPD compliance)"
+    - "Inactive accounts anonymized after 3 years"
+    - "Sensitive data encrypted at rest and in transit"
+    - "Regular backups retained for 30 days"
+
+# ==========================================
+# API SPECIFICATION (v1)
+# ==========================================
+api:
+  version: v1
+  base_url: /api/v1
+  auth_header: Authorization: Bearer {jwt_token}
+  pagination:
+    default_page_size: 20
+    max_page_size: 100
+    query_params: page, per_page
+  rate_limiting:
+    authenticated: 1000_requests_per_hour
+    unauthenticated: 100_requests_per_hour
+  
+  endpoints:
+    auth:
+      - POST /auth/register: Register new school
+      - POST /auth/login: Login with email/password
+      - POST /auth/refresh: Refresh access token
+      - POST /auth/logout: Invalidate refresh token
+      - POST /auth/forgot-password: Request password reset
+      - POST /auth/reset-password: Reset password with token
+      - POST /auth/verify-email: Verify email address
+      - POST /auth/mfa/enable: Enable MFA
+      - POST /auth/mfa/verify: Verify MFA code
+    
+    schools:
+      - GET /schools/me: Get current school info
+      - PUT /schools/me: Update school settings
+      - GET /schools/me/stats: Dashboard statistics
+    
+    users:
+      - GET /users: List users (paginated, filtered by role)
+      - POST /users: Create user
+      - GET /users/{id}: Get user details
+      - PUT /users/{id}: Update user
+      - DELETE /users/{id}: Soft delete user
+      - POST /users/{id}/reset-password: Force password reset
+      - PUT /users/{id}/activate: Activate user
+      - PUT /users/{id}/deactivate: Deactivate user
+    
+    students:
+      - GET /students: List students (paginated, filters: status, course)
+      - POST /students: Create student
+      - GET /students/{id}: Get student details
+      - PUT /students/{id}: Update student
+      - DELETE /students/{id}: Soft delete student
+      - GET /students/{id}/guardians: List student guardians
+      - POST /students/{id}/guardians: Add guardian
+      - GET /students/{id}/contracts: List contracts
+      - GET /students/{id}/payments: Payment history
+      - GET /students/{id}/lessons: Lesson schedule
+      - GET /students/{id}/attendance: Attendance records
+      - GET /students/{id}/feedback: Teacher feedback
+      - GET /students/{id}/homework: Homework assignments
+      - GET /students/{id}/certificates: Certificates earned
+    
+    guardians:
+      - GET /guardians: List guardians
+      - POST /guardians: Create guardian
+      - GET /guardians/{id}: Get guardian details
+      - PUT /guardians/{id}: Update guardian
+      - DELETE /guardians/{id}: Delete guardian
+    
+    teachers:
+      - GET /teachers: List teachers
+      - POST /teachers: Create teacher
+      - GET /teachers/{id}: Get teacher details
+      - PUT /teachers/{id}: Update teacher
+      - DELETE /teachers/{id}: Soft delete teacher
+      - GET /teachers/{id}/availability: Get availability
+      - POST /teachers/{id}/availability: Set availability
+      - PUT /teachers/{id}/availability/{avail_id}: Update availability
+      - DELETE /teachers/{id}/availability/{avail_id}: Remove availability
+      - GET /teachers/{id}/lessons: Lesson schedule
+      - GET /teachers/{id}/students: Assigned students
+    
+    courses:
+      - GET /courses: List courses
+      - POST /courses: Create course
+      - GET /courses/{id}: Get course details
+      - PUT /courses/{id}: Update course
+      - DELETE /courses/{id}: Soft delete course
+      - GET /courses/{id}/students: Enrolled students
+      - GET /courses/{id}/teachers: Assigned teachers
+    
+    rooms:
+      - GET /rooms: List rooms
+      - POST /rooms: Create room
+      - GET /rooms/{id}: Get room details
+      - PUT /rooms/{id}: Update room
+      - DELETE /rooms/{id}: Delete room
+      - GET /rooms/{id}/availability: Check availability
+    
+    lessons:
+      - [x] GET /lessons: List lessons (filters: date, teacher, student, room, status)
+      - [x] POST /lessons: Create lesson
+      - [x] GET /lessons/{id}: Get lesson details
+      - [x] PUT /lessons/{id}: Update lesson
+      - [x] DELETE /lessons/{id}: Cancel lesson
+      - [x] PUT /lessons/{id}/status: Change status
+      - [ ] POST /lessons/{id}/attendance: Mark attendance
+      - [x] GET /lessons/{id}/students: List enrolled students
+      - [x] POST /lessons/{id}/students: Add student to lesson
+      - [x] DELETE /lessons/{id}/students/{student_id}: Remove student
+      - [ ] GET /lessons/{id}/media: List lesson media
+      - [ ] POST /lessons/{id}/media: Upload media
+      - [x] GET /lessons/calendar: Calendar view (FullCalendar format)
+      - [ ] POST /lessons/bulk-create: Bulk create recurring lessons
+    
+    attendance:
+      - [ ] GET /attendance: List attendance records (filters: lesson, student, status)
+      - [ ] POST /attendance: Mark attendance
+      - [ ] PUT /attendance/{id}: Update attendance
+      - [ ] GET /attendance/report: Attendance report
+    
+    contracts:
+      - GET /contracts: List contracts
+      - POST /contracts: Create contract
+      - GET /contracts/{id}: Get contract details
+      - PUT /contracts/{id}: Update contract
+      - POST /contracts/{id}/sign: Digital signature
+      - GET /contracts/{id}/pdf: Download PDF
+      - DELETE /contracts/{id}: Cancel contract
+    
+    payments:
+      - GET /payments: List payments (filters: status, student, date_range)
+      - POST /payments: Create manual payment
+      - GET /payments/{id}: Get payment details
+      - PUT /payments/{id}: Update payment
+      - POST /payments/{id}/process: Process payment
+      - POST /payments/{id}/refund: Refund payment
+      - GET /payments/{id}/receipt: Get receipt
+      - POST /payments/bulk-generate: Generate monthly payments
+      - GET /payments/overdue: List overdue payments
+    
+    subscriptions:
+      - GET /subscriptions: List subscriptions
+      - POST /subscriptions: Create subscription
+      - GET /subscriptions/{id}: Get subscription details
+      - PUT /subscriptions/{id}: Update subscription
+      - POST /subscriptions/{id}/cancel: Cancel subscription
+      - POST /subscriptions/{id}/suspend: Suspend subscription
+      - POST /subscriptions/{id}/resume: Resume subscription
+    
+    invoices:
+      - GET /invoices: List invoices
+      - POST /invoices: Create invoice
+      - GET /invoices/{id}: Get invoice details
+      - PUT /invoices/{id}: Update invoice
+      - GET /invoices/{id}/pdf: Download PDF
+      - POST /invoices/{id}/send: Send to student/guardian
+    
+    certificates:
+      - GET /certificates: List certificates
+      - POST /certificates: Generate certificate
+      - GET /certificates/{id}: Get certificate details
+      - GET /certificates/{id}/pdf: Download PDF
+      - GET /certificates/validate/{code}: Validate certificate
+    
+    materials:
+      - GET /materials: List materials (filters: category, course, paid/free)
+      - POST /materials: Upload material
+      - GET /materials/{id}: Get material details
+      - PUT /materials/{id}: Update material
+      - DELETE /materials/{id}: Delete material
+      - POST /materials/{id}/purchase: Purchase paid material
+      - GET /materials/{id}/download: Download material
+    
+    recitals:
+      - GET /recitals: List recitals
+      - POST /recitals: Create recital
+      - GET /recitals/{id}: Get recital details
+      - PUT /recitals/{id}: Update recital
+      - DELETE /recitals/{id}: Cancel recital
+      - GET /recitals/{id}/participants: List participants
+      - POST /recitals/{id}/register: Register student
+      - PUT /recitals/{id}/participants/{part_id}: Update participation
+      - DELETE /recitals/{id}/participants/{part_id}: Remove participant
+    
+    tickets:
+      - GET /tickets: List tickets (filters: status, type, assigned_to)
+      - POST /tickets: Create ticket
+      - GET /tickets/{id}: Get ticket details
+      - PUT /tickets/{id}: Update ticket
+      - POST /tickets/{id}/messages: Add message
+      - PUT /tickets/{id}/assign: Assign to user
+      - PUT /tickets/{id}/resolve: Resolve ticket
+      - PUT /tickets/{id}/close: Close ticket
+    
+    reschedules:
+      - GET /reschedules: List reschedule requests
+      - POST /reschedules: Request reschedule
+      - GET /reschedules/{id}: Get reschedule details
+      - PUT /reschedules/{id}/approve: Approve request
+      - PUT /reschedules/{id}/decline: Decline request
+    
+    waitlist:
+      - GET /waitlist: List waitlist entries (filters: status, course)
+      - POST /waitlist: Add to waitlist
+      - GET /waitlist/{id}: Get waitlist entry details
+      - PUT /waitlist/{id}: Update entry
+      - PUT /waitlist/{id}/mark-available: Flag as available
+      - POST /waitlist/{id}/convert: Convert to enrollment
+      - DELETE /waitlist/{id}: Cancel waitlist entry
+      - GET /waitlist/available-slots: Find available slots
+    
+    renewals:
+      - GET /renewals: List renewals (filters: year, status)
+      - POST /renewals/generate: Generate renewal invitations (batch)
+      - GET /renewals/{id}: Get renewal details
+      - POST /renewals/{id}/confirm: Confirm renewal (guardian)
+      - POST /renewals/{id}/decline: Decline renewal
+      - POST /renewals/{id}/remind: Send reminder
+    
+    financials:
+      - GET /financials/projection: Get financial projection
+      - PUT /financials/projection: Update projection manually
+      - GET /financials/reports/revenue: Revenue report
+      - GET /financials/reports/renewals: Renewal report
+      - GET /financials/reports/churn: Churn analysis
+      - GET /financials/reports/overdue: Overdue payments
+      - GET /financials/dashboard: Dashboard metrics
+    
+    feedback:
+      - GET /feedback: List feedback (filters: student, teacher)
+      - POST /feedback: Create feedback
+      - GET /feedback/{id}: Get feedback details
+      - PUT /feedback/{id}: Update feedback
+      - DELETE /feedback/{id}: Delete feedback
+    
+    homework:
+      - GET /homework: List homework (filters: student, status, due_date)
+      - POST /homework: Assign homework
+      - GET /homework/{id}: Get homework details
+      - PUT /homework/{id}: Update homework
+      - POST /homework/{id}/submit: Submit homework (student)
+      - POST /homework/{id}/grade: Grade homework (teacher)
+      - DELETE /homework/{id}: Delete homework
+    
+    notifications:
+      - GET /notifications: List user notifications
+      - GET /notifications/unread: Unread count
+      - PUT /notifications/{id}/read: Mark as read
+      - PUT /notifications/read-all: Mark all as read
+      - DELETE /notifications/{id}: Delete notification
+      - GET /notifications/preferences: Get preferences
+      - PUT /notifications/preferences: Update preferences
+    
+    calendar:
+      - GET /calendar/events: List calendar events (Academic calendar)
+      - POST /calendar/events: Create event
+      - GET /calendar/events/{id}: Get event details
+      - PUT /calendar/events/{id}: Update event
+      - DELETE /calendar/events/{id}: Delete event
+    
+    reports:
+      - GET /reports/students: Student report
+      - GET /reports/attendance: Attendance report
+      - GET /reports/revenue: Revenue report
+      - GET /reports/teacher-activity: Teacher activity report
+      - GET /reports/waitlist: Waitlist report
+      - POST /reports/export: Export data (async job)
+    
+    audit:
+      - GET /audit: List audit logs (filters: entity, action, user, date_range)
+      - GET /audit/{id}: Get audit log details
+    
+    uploads:
+      - POST /uploads: Upload file
+      - GET /uploads/{id}: Get file details
+      - DELETE /uploads/{id}: Delete file
+
+# ==========================================
+# NOTIFICATIONS & TRIGGERS
+# ==========================================
+notifications:
+  channels:
+    - email: AWS SES, SMTP fallback
+    - sms: Twilio (optional, per-school setting)
+    - in_app: Real-time via WebSocket (optional)
+    - push: FCM for mobile apps (future)
+  
+  templates:
+    lesson_reminder:
+      trigger: 24h before lesson
+      recipients: [student, guardian]
+      channels: [email, in_app]
+      variables: [lesson_date, lesson_time, teacher_name, room_name]
+    
+    payment_reminder:
+      trigger: 3 days before due_date
+      recipients: [guardian]
+      channels: [email, sms]
+      variables: [amount, due_date, student_name]
+    
+    payment_overdue:
+      trigger: [3, 7, 15] days after due_date
+      recipients: [guardian]
+      channels: [email, sms]
+      variables: [amount, days_overdue, total_overdue]
+    
+    payment_confirmed:
+      trigger: immediate on payment
+      recipients: [guardian]
+      channels: [email]
+      variables: [amount, payment_date, receipt_url]
+    
+    waitlist_available:
+      trigger: when slot becomes available
+      recipients: [guardian, secretary]
+      channels: [email, in_app]
+      variables: [student_name, course_name, available_slot]
+    
+    renewal_invitation:
+      trigger: manual batch send
+      recipients: [guardian]
+      channels: [email]
+      variables: [student_name, course_name, current_price, new_price, deadline]
+    
+    renewal_reminder:
+      trigger: 7 days before expiration
+      recipients: [guardian]
+      channels: [email, sms]
+      variables: [student_name, days_remaining]
+    
+    renewal_confirmed:
+      trigger: immediate on confirmation
+      recipients: [guardian, secretary]
+      channels: [email, in_app]
+      variables: [student_name, course_name, new_contract_url]
+    
+    ticket_created:
+      trigger: immediate on creation
+      recipients: [assigned_user, creator]
+      channels: [email, in_app]
+      variables: [ticket_number, subject, priority]
+    
+    ticket_resolved:
+      trigger: immediate on resolution
+      recipients: [creator]
+      channels: [email, in_app]
+      variables: [ticket_number, resolution_note]
+    
+    reschedule_requested:
+      trigger: immediate on request
+      recipients: [secretary, teacher]
+      channels: [email, in_app]
+      variables: [student_name, original_date, reason]
+    
+    reschedule_approved:
+      trigger: immediate on approval
+      recipients: [requester, student, guardian]
+      channels: [email, in_app]
+      variables: [new_date, new_time, teacher_name]
+    
+    homework_assigned:
+      trigger: immediate on assignment
+      recipients: [student, guardian]
+      channels: [email, in_app]
+      variables: [title, due_date, teacher_name]
+    
+    homework_graded:
+      trigger: immediate on grading
+      recipients: [student, guardian]
+      channels: [email, in_app]
+      variables: [title, grade, feedback]
+    
+    feedback_received:
+      trigger: immediate on creation
+      recipients: [student, guardian]
+      channels: [email, in_app]
+      variables: [teacher_name, rating, comment]
+    
+    recital_invitation:
+      trigger: manual or scheduled
+      recipients: [student, guardian]
+      channels: [email]
+      variables: [recital_name, date, location, registration_deadline]
+    
+    recital_reminder:
+      trigger: 3 days before recital
+      recipients: [confirmed_participants]
+      channels: [email, sms]
+      variables: [recital_name, date, time, arrival_time]
+    
+    account_locked:
+      trigger: after 5 failed login attempts
+      recipients: [user]
+      channels: [email]
+      variables: [lockout_duration, unlock_time]
+    
+    password_changed:
+      trigger: immediate on password change
+      recipients: [user]
+      channels: [email]
+      variables: [change_timestamp, ip_address]
+
+# ==========================================
+# REPORTS & ANALYTICS
+# ==========================================
+reports:
+  student_report:
+    description: "Complete student profile with enrollment, attendance, payments, feedback"
+    filters: [student_id, date_range]
+    exports: [pdf, xlsx]
+    includes:
+      - personal_info
+      - enrollment_history
+      - attendance_summary
+      - payment_history
+      - feedback_history
+      - homework_completion
+      - certificates
+  
+  attendance_report:
+    description: "Attendance analysis by student, course, teacher, period"
+    filters: [student_id, course_id, teacher_id, date_range, status]
+    exports: [pdf, xlsx, csv]
+    metrics:
+      - total_lessons
+      - present_count
+      - absent_count
+      - justified_count
+      - attendance_rate
+    visualizations:
+      - attendance_trend_chart
+      - by_student_bar_chart
+      - by_course_pie_chart
+  
+  revenue_report:
+    description: "Financial analysis: revenue, outstanding, projections"
+    filters: [date_range, payment_method, status]
+    exports: [pdf, xlsx]
+    metrics:
+      - total_revenue
+      - pending_payments
+      - overdue_payments
+      - refunds
+      - net_revenue
+      - average_ticket
+      - revenue_by_course
+    visualizations:
+      - monthly_revenue_line_chart
+      - payment_method_breakdown
+      - overdue_aging_report
+  
+  renewal_report:
+    description: "Renewal campaign analysis and conversion rates"
+    filters: [renewal_year, status]
+    exports: [pdf, xlsx]
+    metrics:
+      - total_invitations_sent
+      - confirmations
+      - declines
+      - pending
+      - expired
+      - conversion_rate
+      - revenue_impact
+      - early_bird_adoption
+    visualizations:
+      - renewal_funnel
+      - timeline_chart
+      - decline_reasons_pie
+  
+  teacher_activity_report:
+    description: "Teacher performance: lessons, hours, student satisfaction"
+    filters: [teacher_id, date_range]
+    exports: [pdf, xlsx]
+    metrics:
+      - total_lessons_taught
+      - total_hours
+      - group_vs_individual
+      - student_count
+      - average_feedback_rating
+      - makeup_lessons_count
+      - absences
+    visualizations:
+      - lessons_per_week_chart
+      - satisfaction_trend
+  
+  waitlist_report:
+    description: "Waitlist analysis: entries, conversions, average wait time"
+    filters: [course_id, status, date_range]
+    exports: [pdf, xlsx]
+    metrics:
+      - active_entries
+      - converted_count
+      - conversion_rate
+      - average_wait_days
+      - expired_entries
+      - by_course_breakdown
+    visualizations:
+      - waitlist_length_trend
+      - conversion_time_histogram
+  
+  churn_analysis:
+    description: "Student churn patterns and retention metrics"
+    filters: [date_range, course_id]
+    exports: [pdf, xlsx]
+    metrics:
+      - active_students_start
+      - active_students_end
+      - new_students
+      - churned_students
+      - churn_rate
+      - retention_rate
+      - ltv_estimate
+    visualizations:
+      - cohort_retention_matrix
+      - churn_reasons_breakdown
+  
+  financial_projection:
+    description: "Forward-looking revenue projections based on renewals"
+    filters: [projection_year]
+    exports: [pdf, xlsx]
+    metrics:
+      - confirmed_revenue
+      - pending_revenue
+      - projected_new_students
+      - projected_churn
+      - best_case_scenario
+      - worst_case_scenario
+      - realistic_scenario
+    visualizations:
+      - scenario_comparison_chart
+      - monthly_projection_waterfall
+
+# ==========================================
+# FEATURE FLAGS
+# ==========================================
+feature_flags:
+  description: "Gradual rollout and A/B testing capabilities"
+  storage: Redis or PostgreSQL
+  flags:
+    - name: waitlist_automatic_conversion
+      description: "Auto-convert waitlist instead of manual"
+      default: false
+      rollout_percentage: 0
+    
+    - name: ai_lesson_suggestions
+      description: "AI-powered lesson scheduling suggestions"
+      default: false
+      rollout_percentage: 0
+    
+    - name: student_portal_v2
+      description: "New student portal interface"
+      default: false
+      rollout_percentage: 10
+    
+    - name: whatsapp_notifications
+      description: "Send notifications via WhatsApp Business API"
+      default: false
+      rollout_percentage: 0
+    
+    - name: dynamic_pricing
+      description: "Dynamic course pricing based on demand"
+      default: false
+      rollout_percentage: 0
+    
+    - name: gamification
+      description: "Student progress badges and achievements"
+      default: false
+      rollout_percentage: 0
+    
+    - name: video_conferencing
+      description: "Integrated video lessons (Zoom/Meet)"
+      default: false
+      rollout_percentage: 0
+    
+    - name: stripe_payments
+      description: "Enable Stripe payment gateway"
+      default: false
+      rollout_percentage: 0
+    
+    - name: asaas_payments
+      description: "Enable Asaas payment gateway (PIX/Boleto)"
+      default: true
+      rollout_percentage: 100
+
+# ==========================================
+# OBSERVABILITY & MONITORING
+# ==========================================
+observability:
+  logging:
+    level: INFO
+    format: json
+    fields:
+      - timestamp
+      - level
+      - message
+      - school_id
+      - user_id
+      - request_id
+      - ip_address
+      - user_agent
+      - duration_ms
+      - status_code
+    retention_days: 90
+    sensitive_data_masking: [password, cpf, credit_card, pix_key]
+  
+  metrics:
+    collection_interval: 60s
+    retention_days: 30
+    
+    application:
+      - request_count: counter
+      - request_duration: histogram
+      - error_rate: gauge
+      - active_users: gauge
+      - active_schools: gauge
+      - database_query_duration: histogram
+      - cache_hit_rate: gauge
+      - job_queue_length: gauge
+      - job_processing_time: histogram
+    
+    business:
+      - new_students_daily: counter
+      - lessons_scheduled_daily: counter
+      - payments_processed_daily: counter
+      - payment_success_rate: gauge
+      - renewal_conversion_rate: gauge
+      - waitlist_conversion_rate: gauge
+      - average_response_time_tickets: histogram
+      - user_satisfaction_score: gauge
+    
+    infrastructure:
+      - cpu_usage: gauge
+      - memory_usage: gauge
+      - disk_usage: gauge
+      - network_throughput: counter
+      - postgres_connections: gauge
+      - redis_memory_usage: gauge
+      - s3_storage_used: gauge
+  
+  alerts:
+    channels: [email, slack, pagerduty]
+    
+    critical:
+      - name: API down
+        condition: error_rate > 10%
+        duration: 5min
+        notify: [oncall_engineer]
+      
+      - name: Database connection failure
+        condition: postgres_connections == 0
+        duration: 1min
+        notify: [oncall_engineer, tech_lead]
+      
+      - name: Payment processing failure
+        condition: payment_failure_rate > 5%
+        duration: 10min
+        notify: [finance_team, tech_lead]
+    
+    warning:
+      - name: High API latency
+        condition: p95_latency > 2s
+        duration: 10min
+        notify: [tech_lead]
+      
+      - name: Low cache hit rate
+        condition: cache_hit_rate < 70%
+        duration: 15min
+        notify: [backend_team]
+      
+      - name: Disk space low
+        condition: disk_usage > 80%
+        duration: 5min
+        notify: [devops_team]
+      
+      - name: High job queue length
+        condition: job_queue_length > 1000
+        duration: 10min
+        notify: [backend_team]
+    
+    info:
+      - name: High signup rate
+        condition: new_schools_hourly > 10
+        duration: 1hour
+        notify: [marketing_team]
+      
+      - name: Low renewal conversion
+        condition: renewal_conversion_rate < 70%
+        duration: 1day
+        notify: [product_team, customer_success]
+
+  tracing:
+    enabled: true
+    sampling_rate: 0.1
+    tool: Jaeger or Datadog APM (optional)
+    trace_requests: [api, celery_jobs, database_queries]
+
+  dashboards:
+    - name: System Health
+      url: /grafana/d/system-health
+      panels:
+        - API request rate
+        - Error rate
+        - P95 latency
+        - Database connections
+        - Cache hit rate
+    
+    - name: Business Metrics
+      url: /grafana/d/business-metrics
+      panels:
+        - Active students trend
+        - Revenue (daily/monthly)
+        - Payment success rate
+        - Renewal conversions
+        - Waitlist conversions
+    
+    - name: User Behavior
+      url: /grafana/d/user-behavior
+      panels:
+        - Active users (hourly)
+        - Feature usage
+        - Session duration
+        - Most used pages
+
+# ==========================================
+# SECURITY & COMPLIANCE
+# ==========================================
+security:
+  file_uploads:
+    max_size_mb: 50
+    allowed_types:
+      - image: [jpg, jpeg, png, gif, webp]
+      - document: [pdf, doc, docx, xls, xlsx]
+      - audio: [mp3, wav, ogg]
+      - video: [mp4, webm, mov]
+    virus_scanning:
+      enabled: true
+      tool: ClamAV
+      action_on_infected: quarantine_and_notify
+    signed_urls:
+      expiration: 3600s
+      required_for: [private_files, paid_materials]
+  
+  data_encryption:
+    at_rest:
+      database: AWS RDS encryption
+      files: AWS S3 SSE-S3
+      backups: AWS KMS
+    in_transit:
+      api: TLS 1.3
+      database: SSL/TLS
+      redis: TLS (optional)
+  
+  sensitive_fields:
+    encryption_algorithm: AES-256-GCM
+    encrypted_fields:
+      - User.cpf
+      - Guardian.cpf
+      - Teacher.cpf
+      - Payment.pix_key
+      - Contract.signed_pdf_url
+      - User.mfa_secret
+  
+  compliance:
+    lgpd:
+      - right_to_access: GET /api/v1/users/me/data-export
+      - right_to_deletion: DELETE /api/v1/users/me
+      - consent_management: checkbox on registration
+      - data_retention: 3650 days, then anonymize
+      - breach_notification: within 72 hours
+    
+    gdpr:
+      - data_portability: JSON/CSV export
+      - right_to_rectification: PUT /api/v1/users/me
+      - data_processing_agreement: signed with customers
+    
+    pci_dss:
+      - no_card_storage: tokens only from gateway
+      - secure_transmission: TLS 1.3
+      - access_control: RBAC for payment data
+  
+  vulnerability_scanning:
+    tools: [Snyk, OWASP Dependency-Check]
+    frequency: weekly
+    auto_remediation: patch critical CVEs
+  
+  penetration_testing:
+    frequency: annually
+    scope: [api, web_app, infrastructure]
+    vendor: external security firm
+
+# ==========================================
+# DEPLOYMENT & CI/CD
+# ==========================================
+deployment:
+  environments:
+    - development:
+        url: dev.solmaior.app
+        database: dev-postgres
+        debug: true
+        auto_deploy: on_commit_to_dev
+    
+    - staging:
+        url: staging.solmaior.app
+        database: staging-postgres
+        debug: false
+        auto_deploy: on_merge_to_main
+        testing: [integration, e2e]
+    
+    - production:
+        url: app.solmaior.com
+        database: prod-postgres-primary, prod-postgres-replica
+        debug: false
+        auto_deploy: false
+        deployment_strategy: blue_green
+        rollback: automatic_on_error_rate_threshold
+  
+  ci_cd:
+    tool: GitHub Actions or GitLab CI
+    pipeline_stages:
+      - lint: [flake8, black, eslint]
+      - test: [pytest, coverage > 80%]
+      - security_scan: [Snyk, Trivy]
+      - build: [Docker image]
+      - push: [ECR, Docker Hub]
+      - deploy: [ECS, Kubernetes]
+      - smoke_tests: [health check, critical flows]
+      - notify: [Slack, email]
+  
+  infrastructure:
+    provider: AWS
+    architecture: containerized
+    services:
+      - compute: ECS Fargate or EC2 Auto Scaling
+      - database: RDS PostgreSQL Multi-AZ
+      - cache: ElastiCache Redis
+      - storage: S3 + CloudFront CDN
+      - load_balancer: ALB with SSL termination
+      - dns: Route53
+      - secrets: AWS Secrets Manager
+      - monitoring: CloudWatch + Grafana Cloud
+  
+  scaling:
+    horizontal:
+      - web_servers: min 2, max 10
+      - celery_workers: min 2, max 20
+      - scale_up_on: cpu > 70% or queue_length > 500
+      - scale_down_on: cpu < 30% and queue_length < 100
+    
+    vertical:
+      - database: upgradable instance class
+      - cache: cluster mode for Redis
+  
+  disaster_recovery:
+    rto: 4 hours
+    rpo: 1 hour
+    backup_strategy:
+      - database: automated daily snapshots + PITR
+      - files: S3 versioning + cross-region replication
+    
+    failover:
+      - database: automatic RDS failover to standby
+      - multi_region: optional for enterprise plan
+
+# ==========================================
+# TESTING STRATEGY
+# ==========================================
+testing:
+  unit_tests:
+    framework: pytest
+    coverage_target: 80%
+    run_on: pre_commit_hook
+    includes:
+      - business_logic
+      - validators
+      - utilities
+      - models
+  
+  integration_tests:
+    framework: pytest with fixtures
+    database: test database with migrations
+    includes:
+      - api_endpoints
+      - database_transactions
+      - external_integrations (mocked)
+  
+  e2e_tests:
+    framework: Playwright or Cypress
+    environment: staging
+    critical_flows:
+      - user_registration_and_login
+      - student_enrollment
+      - lesson_scheduling
+      - payment_processing
+      - renewal_confirmation
+      - waitlist_conversion
+  
+  load_tests:
+    tool: Locust or k6
+    scenarios:
+      - concurrent_users: 1000
+      - requests_per_second: 5000
+      - duration: 30min
+    performance_targets:
+      - p95_latency: < 500ms
+      - p99_latency: < 1s
+      - error_rate: < 0.1%
+  
+  security_tests:
+    - owasp_top_10: automated scanner
+    - sql_injection: sqlmap
+    - xss_detection: automated + manual
+    - authentication_bypass: manual testing
+    - authorization_checks: unit tests for RBAC
+
+# ==========================================
+# DOCUMENTATION (MkDocs)
+# ==========================================
+mkdocs:
+  theme: material
+  plugins: [search, git-revision-date]
+  repo_url: https://github.com/solmaior/solmaior-docs
+  
+  structure:
+    - index.md: Introduction and Getting Started
+    - overview.md: System Architecture Overview
+    
+    - user_guides:
+      - admin:
+        - dashboard.md: Admin Dashboard Guide
+        - school_setup.md: Initial School Configuration
+        - user_management.md: Managing Users and Roles
+        - renewals.md: Renewal Campaign Management
+        - waitlist.md: Waitlist Management and Conversion
+        - financials.md: Financial Reports and Projections
+        - settings.md: School Settings and Preferences
+      
+      - secretary:
+        - dashboard.md: Secretary Dashboard
+        - students.md: Student Enrollment and Management
+        - scheduling.md: Lesson Scheduling
+        - tickets.md: Communication Ticket System
+        - reschedules.md: Handling Reschedule Requests
+        - payments.md: Payment Processing
+        - reports.md: Daily Operational Reports
+      
+      - teacher:
+        - dashboard.md: Teacher Portal
+        - schedule.md: Managing Your Schedule
+        - availability.md: Setting Availability
+        - attendance.md: Marking Attendance
+        - feedback.md: Providing Student Feedback
+        - homework.md: Assigning and Grading Homework
+        - materials.md: Uploading Educational Materials
+      
+      - student_guardian:
+        - portal.md: Student/Guardian Portal
+        - schedule.md: Viewing Lesson Schedule
+        - payments.md: Payment History and Methods
+        - renewals.md: Confirming Enrollment Renewal
+        - feedback.md: Viewing Teacher Feedback
+        - homework.md: Homework Submissions
+        - recitals.md: Recital Registration
+        - materials.md: Accessing Learning Materials
+    
+    - technical:
+      - api:
+        - authentication.md: API Authentication
+        - endpoints.md: Complete API Reference
+        - rate_limiting.md: Rate Limits and Quotas
+        - webhooks.md: Webhook Integration
+        - errors.md: Error Codes and Handling
+      
+      - models:
+        - database_schema.md: Complete Database Schema
+        - relationships.md: Entity Relationships
+        - indexes.md: Database Indexes and Performance
+      
+      - integrations:
+        - payment_gateways.md: Payment Gateway Setup
+        - email_notifications.md: Email Configuration
+        - file_storage.md: S3 File Storage Setup
+        - sms_provider.md: SMS Provider Configuration
+      
+      - security:
+        - authentication.md: JWT and Session Management
+        - authorization.md: RBAC Implementation
+        - data_encryption.md: Encryption Strategies
+        - compliance.md: LGPD/GDPR Compliance
+      
+      - deployment:
+        - requirements.md: System Requirements
+        - installation.md: Installation Guide
+        - configuration.md: Environment Configuration
+        - migrations.md: Database Migrations
+        - monitoring.md: Monitoring and Alerts Setup
+        - backup_restore.md: Backup and Recovery
+    
+    - business:
+      - workflows:
+        - enrollment.md: Student Enrollment Workflow
+        - renewal_campaign.md: Annual Renewal Process
+        - waitlist_management.md: Waitlist Conversion Workflow
+        - payment_collection.md: Payment Collection Process
+        - lesson_rescheduling.md: Rescheduling Policy
+        - recital_organization.md: Organizing Recitals
+      
+      - policies:
+        - pricing.md: Pricing Strategy
+        - refunds.md: Refund Policy
+        - cancellations.md: Cancellation Policy
+        - attendance.md: Attendance Policy
+        - data_retention.md: Data Retention Policy
+    
+    - troubleshooting:
+      - common_issues.md: Common Issues and Solutions
+      - faq.md: Frequently Asked Questions
+      - support.md: Getting Support
+
+# ==========================================
+# PORTAL PÚBLICO
+# ==========================================
+portal_features:
+  public_pages:
+    - home:
+        sections: [hero, about, courses_preview, teachers_preview, testimonials, cta]
+        seo_optimized: true
+    
+    - about:
+        sections: [school_history, mission_vision, team, facilities, achievements]
+    
+    - courses:
+        features: [filter_by_instrument, filter_by_level, pricing, enrollment_button]
+    
+    - teachers:
+        features: [bio, specializations, student_reviews, schedule_trial_lesson]
+    
+    - recitals:
+        features: [upcoming_recitals, past_recitals_gallery, video_recordings]
+    
+    - library:
+        description: "Free educational resources for public"
+        features: [sheet_music, theory_articles, video_tutorials, practice_tips]
+    
+    - blog:
+        features: [music_education_articles, student_spotlights, event_coverage]
+    
+    - contact:
+        features: [contact_form, map, phone, email, social_media, trial_lesson_form]
+    
+    - trial_lesson:
+        form_fields: [name, email, phone, age, instrument, preferred_day, preferred_time, message]
+        action: creates_CommunicationTicket
+  
+  seo:
+    meta_tags: dynamic per page
+    sitemap: auto-generated
+    robots_txt: configured
+    schema_markup: [Organization, LocalBusiness, MusicSchool]
+    open_graph: enabled
+    analytics: Google Analytics 4
+
+# ==========================================
+# ROADMAP & FUTURE FEATURES
+# ==========================================
+roadmap:
+  v4.1_Q2_2025:
+    - Mobile app (React Native) for students/guardians
+    - WhatsApp Business API integration
+    - AI-powered lesson scheduling suggestions
+    - Advanced analytics dashboard
+  
+  v4.2_Q3_2025:
+    - Video conferencing integration (Zoom/Google Meet)
+    - Gamification system (badges, progress tracking)
+    - Multi-language support (English, Spanish)
+    - Practice logging with audio/video uploads
+  
+  v4.3_Q4_2025:
+    - Marketplace for private teachers
+    - Affiliate program for referrals
+    - White-label solution for franchises
+    - Advanced inventory management (instruments, accessories)
+  
+  v5.0_Q1_2026:
+    - AI music theory tutor
+    - Automated accompaniment tracks
+    - Social features (student community, challenges)
+    - Integration with music notation software (MuseScore, Finale)
+
+# ==========================================
+# ACCEPTANCE CRITERIA (Production Ready)
+# ==========================================
+acceptance_criteria:
+  functionality:
+    - ✅ All CRUD operations for core entities work correctly
+    - ✅ Multi-tenant isolation is enforced at database and application level
+    - ✅ JWT authentication with MFA works securely
+    - ✅ RBAC permissions enforced on all endpoints
+    - ✅ Payment processing (Asaas) integrated and tested
+    - ✅ Subscription billing generates payments automatically
+    - ✅ Email notifications sent for all critical events
+    - ✅ Waitlist conversion workflow tested end-to-end
+    - ✅ Renewal campaign process validated with real data
+    - ✅ Financial projection calculations accurate
+    - ✅ Lesson scheduling prevents conflicts (room, teacher)
+    - ✅ File uploads virus-scanned before availability
+    - ✅ Audit logs capture all critical operations
+  
+  security:
+    - ✅ No SQL injection vulnerabilities (tested with sqlmap)
+    - ✅ No XSS vulnerabilities (tested with automated scanner)
+    - ✅ Passwords hashed with bcrypt (12 rounds)
+    - ✅ Sensitive data encrypted at rest
+    - ✅ TLS 1.3 enforced for all connections
+    - ✅ Rate limiting prevents brute force attacks
+    - ✅ CORS configured properly
+    - ✅ CSP headers configured
+    - ✅ No exposed secrets in code or logs
+  
+  performance:
+    - ✅ API p95 latency < 500ms under normal load
+    - ✅ Database queries optimized with proper indexes
+    - ✅ N+1 query problems resolved
+    - ✅ Caching implemented for frequent queries
+    - ✅ Static assets served via CDN
+    - ✅ Load tested with 1000 concurrent users successfully
+  
+  reliability:
+    - ✅ Automated backups running daily
+    - ✅ Database replication configured
+    - ✅ Monitoring and alerting active
+    - ✅ Error tracking with Sentry configured
+    - ✅ Health check endpoint responds correctly
+    - ✅ Graceful degradation when external services fail
+  
+  usability:
+    - ✅ Responsive design works on mobile, tablet, desktop
+    - ✅ Forms have client-side validation
+    - ✅ Error messages are clear and actionable
+    - ✅ Loading states prevent duplicate submissions
+    - ✅ Success feedback after critical actions
+    - ✅ Navigation is intuitive
+  
+  compliance:
+    - ✅ LGPD consent checkbox on registration
+    - ✅ Data export endpoint functional
+    - ✅ User deletion anonymizes personal data
+    - ✅ Privacy policy and terms of service published
+    - ✅ Cookie consent banner implemented
+
+# ==========================================
+# LAUNCH CHECKLIST
+# ==========================================
+launch_checklist:
+  pre_launch:
+    development:
+      - ☐ All v4.0 features implemented and tested
+      - ☐ Unit test coverage > 80%
+      - ☐ Integration tests passing
+      - ☐ E2E tests for critical flows passing
+      - ☐ Load testing completed successfully
+      - ☐ Security scan passed (no critical/high vulnerabilities)
+      - ☐ Code review completed
+      - ☐ Documentation updated (MkDocs)
+    
+    infrastructure:
+      - ☐ Production environment provisioned (AWS)
+      - ☐ Database configured with replication
+      - ☐ S3 buckets created with proper permissions
+      - ☐ CloudFront CDN configured
+      - ☐ SSL certificates installed
+      - ☐ DNS configured (Route53)
+      - ☐ Monitoring dashboards created
+      - ☐ Alerting rules configured
+      - ☐ Backup automation tested
+      - ☐ Disaster recovery plan documented
+    
+    integrations:
+      - ☐ Asaas payment gateway configured and tested
+      - ☐ AWS SES email sending verified
+      - ☐ S3 file storage tested
+      - ☐ Twilio SMS (if enabled) configured
+    
+    compliance:
+      - ☐ Privacy policy reviewed by legal
+      - ☐ Terms of service finalized
+      - ☐ LGPD compliance verified
+      - ☐ Data processing agreements signed
+    
+    business:
+      - ☐ Pricing plans finalized
+      - ☐ Beta customers identified (3-5 schools)
+      - ☐ Support channels established (email, chat)
+      - ☐ Onboarding process documented
+      - ☐ Marketing materials ready
+      - ☐ Launch announcement prepared
+  
+  launch_day:
+    - ☐ Final database migration executed
+    - ☐ Production deployment completed
+    - ☐ Smoke tests passed
+    - ☐ Monitoring confirms system health
+    - ☐ Beta customers notified and onboarded
+    - ☐ Launch announcement published
+    - ☐ Support team on standby
+  
+  post_launch:
+    - ☐ Monitor error rates and latency closely (first 72 hours)
+    - ☐ Collect user feedback from beta customers
+    - ☐ Address critical bugs immediately
+    - ☐ Schedule daily standup for first week
+    - ☐ Review analytics and usage patterns
+    - ☐ Optimize based on real-world data
+    - ☐ Plan v4.1 features based on feedback
+
+# ==========================================
+# COST ESTIMATION (Infrastructure)
+# ==========================================
+cost_estimation:
+  monthly_costs_usd:
+    aws_services:
+      - ecs_fargate: 150 # 2 tasks running 24/7
+      - rds_postgresql: 200 # db.t3.large Multi-AZ
+      - elasticache_redis: 50 # cache.t3.small
+      - s3_storage: 30 # ~500GB
+      - cloudfront_cdn: 40 # ~1TB transfer
+      - route53: 1
+      - secrets_manager: 2
+      - cloudwatch: 20
+      - alb: 25
+      - backup_storage: 15
+      total_aws: 533
+    
+    third_party:
+      - sentry: 26 # Team plan
+      - grafana_cloud: 49 # Free tier initially
+      - stripe: 0 # Pay per transaction
+      - asaas: 0 # Pay per transaction (2.99% PIX, 3.49% boleto)
+      - ses_emails: 10 # ~10k emails/month
+      - twilio_sms: 0 # Optional, pay per use
+      total_third_party: 85
+    
+    total_monthly: 618
+    total_annual: 7416
+    
+  cost_per_school:
+    freemium: 0.00
+    pro: 2.00 # Infrastructure cost per school
+    enterprise: 5.00
+  
+  break_even_analysis:
+    monthly_costs: 618
+    team_costs: 30000 # 3 devs + product manager
+    total_monthly_burn: 30618
+    
+    revenue_scenarios:
+      conservative:
+        pro_schools: 200 # @ R$197/month = R$39,400 (~$7,880)
+        enterprise_schools: 10 # @ R$497/month = R$4,970 (~$994)
+        transaction_fees: 500 # Paid materials + recitals
+        monthly_revenue_usd: 9374
+        profit_loss: -21244
+      
+      realistic:
+        pro_schools: 500 # @ R$197/month = R$98,500 (~$19,700)
+        enterprise_schools: 50 # @ R$497/month = R$24,850 (~$4,970)
+        transaction_fees: 2000
+        monthly_revenue_usd: 26670
+        profit_loss: -3948
+      
+      optimistic:
+        pro_schools: 1000 # @ R$197/month = R$197,000 (~$39,400)
+        enterprise_schools: 100 # @ R$497/month = R$49,700 (~$9,940)
+        transaction_fees: 5000
+        monthly_revenue_usd: 54340
+        profit_loss: 23722
+
+# ==========================================
+# SUCCESS METRICS (KPIs)
+# ==========================================
+success_metrics:
+  product_metrics:
+    activation:
+      - metric: schools_completed_onboarding
+        target: 80%
+        measurement: within_7_days_of_signup
+      
+      - metric: first_lesson_scheduled
+        target: 90%
+        measurement: within_14_days_of_onboarding
+    
+    engagement:
+      - metric: daily_active_users
+        target: 60% of total users
+        
+      - metric: weekly_active_schools
+        target: 85% of subscribed schools
+      
+      - metric: average_session_duration
+        target: 8 minutes
+    
+    retention:
+      - metric: monthly_churn_rate
+        target: < 5%
+      
+      - metric: annual_retention_rate
+        target: > 85%
+      
+      - metric: nps_score
+        target: > 50
+    
+    revenue:
+      - metric: monthly_recurring_revenue
+        target: $30k by month 6
+      
+      - metric: average_revenue_per_school
+        target: $60/month
+      
+      - metric: ltv_to_cac_ratio
+        target: > 3:1
+  
+  technical_metrics:
+    reliability:
+      - metric: uptime
+        target: 99.9%
+      
+      - metric: mean_time_to_recovery
+        target: < 1 hour
+    
+    performance:
+      - metric: api_p95_latency
+        target: < 500ms
+      
+      - metric: page_load_time
+        target: < 2s
+      
+      - metric: error_rate
+        target: < 0.5%
+    
+    security:
+      - metric: critical_vulnerabilities
+        target: 0
+      
+      - metric: time_to_patch_high_severity
+        target: < 7 days
+
+# ==========================================
+# RISK MANAGEMENT
+# ==========================================
+risk_management:
+  technical_risks:
+    - risk: Data breach or unauthorized access
+      severity: critical
+      likelihood: low
+      mitigation:
+        - Multi-factor authentication
+        - Regular security audits
+        - Encryption at rest and in transit
+        - RBAC with principle of least privilege
+        - Penetration testing
+      contingency:
+        - Incident response plan
+        - User notification within 72 hours
+        - Forensic analysis
+        - Legal consultation
+    
+    - risk: Database corruption or data loss
+      severity: high
+      likelihood: low
+      mitigation:
+        - Automated daily backups
+        - Database replication
+        - Point-in-time recovery
+        - Regular restore testing
+      contingency:
+        - Restore from backup within 4 hours (RTO)
+        - Maximum 1 hour data loss (RPO)
+    
+    - risk: Payment gateway failure
+      severity: medium
+      likelihood: medium
+      mitigation:
+        - Multiple payment providers (Asaas + Stripe)
+        - Graceful degradation
+        - Retry logic with exponential backoff
+        - Manual payment processing capability
+      contingency:
+        - Switch to backup gateway
+        - Notify affected users
+        - Process payments manually if needed
+    
+    - risk: Performance degradation under load
+      severity: medium
+      likelihood: medium
+      mitigation:
+        - Load testing before launch
+        - Auto-scaling configured
+        - Caching strategy
+        - Database query optimization
+      contingency:
+        - Scale up resources immediately
+        - Enable maintenance mode if critical
+        - Optimize bottleneck queries
+  
+  business_risks:
+    - risk: Low customer acquisition
+      severity: high
+      likelihood: medium
+      mitigation:
+        - Beta testing with 5-10 schools
+        - Referral program
+        - Content marketing (SEO blog)
+        - Partnership with music teacher associations
+      contingency:
+        - Adjust pricing
+        - Enhance freemium tier
+        - Increase marketing budget
+        - Pivot to B2B2C model
+    
+    - risk: High churn rate
+      severity: high
+      likelihood: medium
+      mitigation:
+        - Excellent onboarding
+        - Responsive customer support
+        - Regular feature updates
+        - Customer success program
+        - NPS surveys and feedback loops
+      contingency:
+        - Conduct exit interviews
+        - Implement requested features
+        - Improve documentation
+        - Offer discounts for annual commitment
+    
+    - risk: Competition from established players
+      severity: medium
+      likelihood: high
+      mitigation:
+        - Focus on music school niche
+        - Superior UX/UI
+        - Unique features (assistive waitlist, renewal automation)
+        - Excellent customer service
+      contingency:
+        - Emphasize differentiators
+        - Build strong community
+        - Move upmarket to enterprise
+    
+    - risk: Regulatory compliance issues (LGPD/GDPR)
+      severity: high
+      likelihood: low
+      mitigation:
+        - Legal review of privacy policy
+        - Compliance by design
+        - Regular audits
+        - Staff training
+      contingency:
+        - Legal counsel
+        - Immediate remediation
+        - Transparent communication
+
+# ==========================================
+# SUPPORT & MAINTENANCE
+# ==========================================
+support:
+  channels:
+    - email: suporte@solmaior.com (response time: 24h)
+    - chat: Intercom or similar (business hours)
+    - documentation: docs.solmaior.com
+    - video_tutorials: YouTube channel
+    - knowledge_base: help center with FAQs
+  
+  sla_by_plan:
+    freemium:
+      - response_time: 48 hours
+      - support_channels: [email, docs]
+      - priority: low
+    
+    pro:
+      - response_time: 24 hours
+      - support_channels: [email, chat, docs]
+      - priority: medium
+      - onboarding_call: 1 hour
+    
+    enterprise:
+      - response_time: 4 hours
+      - support_channels: [email, chat, phone, docs]
+      - priority: high
+      - dedicated_account_manager: yes
+      - onboarding_call: 2 hours
+      - quarterly_business_reviews: yes
+  
+  maintenance_windows:
+    scheduled: Sundays 2am-5am BRT
+    notification: 72 hours advance
+    duration_target: < 2 hours
+
+# ==========================================
+# TRAINING & ONBOARDING
+# ==========================================
+onboarding:
+  school_onboarding:
+    duration: 7-14 days
+    steps:
+      - step_1: Account creation and verification
+        duration: 5 minutes
+        output: Active account with admin user
+      
+      - step_2: School configuration
+        duration: 15 minutes
+        tasks:
+          - Upload school logo
+          - Set timezone and currency
+          - Configure payment methods
+          - Set business hours
+        output: School profile completed
+      
+      - step_3: Course creation
+        duration: 30 minutes
+        tasks:
+          - Create courses (instruments, levels)
+          - Set pricing
+          - Define enrollment fees
+        output: Course catalog ready
+      
+      - step_4: Teacher setup
+        duration: 45 minutes
+        tasks:
+          - Add teachers
+          - Assign specializations
+          - Set availability
+        output: Teacher roster configured
+      
+      - step_5: Room setup
+        duration: 15 minutes
+        tasks:
+          - Add rooms
+          - Set capacity
+        output: Rooms ready for scheduling
+      
+      - step_6: Student import
+        duration: 1-2 hours
+        tasks:
+          - CSV import or manual entry
+          - Add guardians
+          - Link students to guardians
+        output: Student database populated
+      
+      - step_7: Schedule creation
+        duration: 2-4 hours
+        tasks:
+          - Schedule recurring lessons
+          - Assign students to lessons
+        output: Full semester scheduled
+      
+      - step_8: Payment setup
+        duration: 30 minutes
+        tasks:
+          - Connect Asaas account
+          - Configure billing cycles
+          - Generate initial invoices
+        output: Payment system active
+      
+      - step_9: Training
+        duration: 2 hours
+        format: Video call walkthrough
+        participants: [admin, secretary, 1-2 teachers]
+        topics:
+          - System overview
+          - Daily workflows
+          - Reporting
+          - Troubleshooting
+      
+      - step_10: Go live
+        tasks:
+          - Final checklist review
+          - Test transactions
+          - Send first communications
+        output: School operational
+  
+  user_training:
+    admin_secretary:
+      - format: Live training session (2h)
+      - materials: Video recordings, PDF guides
+      - topics:
+        - User management
+        - Scheduling
+        - Payment processing
+        - Reporting
+        - Ticket handling
+        - Renewals
+        - Waitlist management
+    
+    teachers:
+      - format: Self-paced video course (30 min)
+      - materials: Quick start guide PDF
+      - topics:
+        - Portal navigation
+        - Marking attendance
+        - Providing feedback
+        - Assigning homework
+        - Uploading materials
+    
+    students_guardians:
+      - format: Welcome email with video (5 min)
+      - materials: FAQ page
+      - topics:
+        - Portal login
+        - Viewing schedule
+        - Making payments
+        - Confirming renewals
+        - Contacting school
+
+# ==========================================
+# COMPETITIVE ANALYSIS
+# ==========================================
+competitive_landscape:
+  competitors:
+    - name: Generic School Management Systems
+      examples: [Google Classroom, Moodle]
+      strengths:
+        - Well-known brands
+        - Free or low cost
+        - General purpose
+      weaknesses:
+        - Not specialized for music schools
+        - No scheduling for individual lessons
+        - No payment processing
+        - No waitlist management
+      our_advantage: Purpose-built for music schools with specialized workflows
+    
+    - name: Spreadsheets (Excel/Google Sheets)
+      strengths:
+        - Free
+        - Flexible
+        - Familiar to users
+      weaknesses:
+        - Manual processes
+        - Error-prone
+        - No automation
+        - Poor user experience
+        - No parent portal
+      our_advantage: Automation, user-friendly interface, integrated workflows
+    
+    - name: International Music School Software
+      examples: [My Music Staff, Music Teacher's Helper]
+      strengths:
+        - Feature-rich
+        - Established
+      weaknesses:
+        - Expensive ($50-150/month USD)
+        - Not localized for Brazil
+        - No PIX/Boleto support
+        - English-only interface
+        - US tax compliance features irrelevant
+      our_advantage: Brazilian market focus, local payment methods, Portuguese language, affordable pricing
+    
+    - name: Brazilian ERP Systems
+      examples: [Omie, ContaAzul]
+      strengths:
+        - Local support
+        - Accounting integration
+      weaknesses:
+        - Generic business focus
+        - No scheduling features
+        - No parent portal
+        - Complex setup
+        - Expensive
+      our_advantage: Music school specialization, ease of use, all-in-one solution
+
+  differentiation_strategy:
+    - Assistive waitlist with smart matching
+    - Automated renewal campaigns with financial projection
+    - Purpose-built for music schools (not generic)
+    - Brazilian payment methods (PIX, Boleto) built-in
+    - Affordable pricing for small schools
+    - Beautiful, modern UI/UX
+    - Public-facing portal for marketing
+    - Excellent customer support in Portuguese
+
+# ==========================================
+# MARKETING STRATEGY
+# ==========================================
+marketing:
+  target_customers:
+    primary:
+      - segment: Small music schools
+        size: 20-100 students
+        decision_maker: Owner/Director
+        pain_points:
+          - Manual spreadsheet management
+          - Payment collection hassles
+          - Poor communication with parents
+          - Lack of visibility into financials
+        value_proposition: "Automate operations, get paid faster, grow enrollment"
+    
+    secondary:
+      - segment: Independent music teachers
+        size: 5-20 students
+        decision_maker: Teacher
+        pain_points:
+          - Scheduling conflicts
+          - Payment tracking
+          - Professional image
+        value_proposition: "Look professional, save time, focus on teaching"
+  
+  acquisition_channels:
+    organic:
+      - SEO blog: "sistema gestão escola música", "como organizar escola música"
+      - YouTube tutorials: School management tips
+      - Social media: Instagram, Facebook groups for music teachers
+      - Referral program: 1 month free for each referred school
+    
+    paid:
+      - Google Ads: Search campaigns for high-intent keywords
+      - Facebook/Instagram Ads: Targeting music school owners
+      - Partnerships: Music teacher associations, instrument retailers
+    
+    partnerships:
+      - Music teacher training programs
+      - Music industry events and conferences
+      - Instrument suppliers (co-marketing)
+  
+  content_marketing:
+    blog_topics:
+      - "Como dobrar matrículas com lista de espera inteligente"
+      - "Guia completo para renovação de alunos de música"
+      - "10 relatórios essenciais para gestão escolar"
+      - "Como reduzir inadimplência em 50%"
+    
+    lead_magnets:
+      - Free template: "Planilha de Controle de Alunos"
+      - Ebook: "Guia de Gestão para Escolas de Música"
+      - Checklist: "O que avaliar ao escolher um sistema de gestão"
+  
+  pricing_strategy:
+    freemium_hook: Attract small teachers, upsell as they grow
+    pro_tier_sweet_spot: Most revenue from 50-200 student schools
+    enterprise_custom: High-touch sales for large schools (200+)
+    annual_discount: 2 months free (16% off)
+    early_adopter_discount: 50% off first 3 months
+
+# ==========================================
+# LEGAL & CONTRACTS
+# ==========================================
+legal:
+  terms_of_service:
+    key_clauses:
+      - Service availability (99.9% uptime target, not guaranteed)
+      - Data ownership (customer owns all data)
+      - Acceptable use policy
+      - Payment terms (monthly/annual, auto-renewal)
+      - Termination rights (30 days notice)
+      - Limitation of liability
+      - Dispute resolution (arbitration in São Paulo)
+  
+  privacy_policy:
+    lgpd_compliance:
+      - Data controller: SolMaior
+      - Legal basis: Contract execution, legitimate interest
+      - Data collected: Name, email, phone, CPF, payment info
+      - Data retention: Active + 3 years, then anonymize
+      - User rights: Access, rectification, deletion, portability
+      - DPO contact: dpo@solmaior.com
+  
+  data_processing_agreement:
+    for: Enterprise customers
+    covers:
+      - Roles (controller vs processor)
+      - Security measures
+      - Sub-processors (AWS, Asaas, etc.)
+      - Data breach notification
+      - Audit rights
+  
+  service_level_agreement:
+    for: Enterprise customers
+    commitments:
+      - 99.9% uptime (excludes scheduled maintenance)
+      - < 500ms API response time (p95)
+      - 4-hour support response time
+      - Monthly uptime reports
+    penalties:
+      - < 99.5% uptime: 10% monthly fee credit
+      - < 99.0% uptime: 25% monthly fee credit
+      - < 95.0% uptime: 50% monthly fee credit
+
+# ==========================================
+# FINAL NOTES
+# ==========================================
+notes:
+  implementation:
+    - "This v4.0 SPEC is production-ready and incorporates all critical security, payment, and operational requirements"
+    - "Estimated development time: 6-8 months with team of 3 full-stack developers + 1 DevOps"
+    - "Recommend MVP launch with 5-10 beta schools for real-world validation before public launch"
+    - "All business parameters (pricing, policies, workflows) are configurable per tenant"
+  
+  technical_decisions:
+    - "Flask chosen for rapid development; can migrate to FastAPI if async needed at scale"
+    - "PostgreSQL with proper indexing can handle 1000+ schools in shared-schema model"
+    - "Celery + Redis for background jobs (payments, emails, reports) to keep API responsive"
+    - "S3 + CloudFront for global file delivery at low cost"
+    - "JWT auth + RBAC provides security without session complexity"
+  
+  business_validation:
+    - "Market research indicates 10,000+ music schools in Brazil, most using spreadsheets"
+    - "Target 1% market share (100 schools) in year 1 for viability"
+    - "Pricing competitive with generic tools but higher value due to specialization"
+    - "Renewal automation and assistive waitlist are killer features with clear ROI"
+  
+  success_factors:
+    - "Product-market fit: Solve real pain points for music school owners"
+    - "User experience: Make it so easy that schools prefer it to spreadsheets"
+    - "Customer success: Hand-hold early customers to ensure they succeed"
+    - "Iterate fast: Weekly deployments based on user feedback"
+    - "Community: Build network effects through referrals and shared knowledge"
+
+# ==========================================
+# VERSION HISTORY
+# ==========================================
+version_history:
+  v4.0:
+    date: 2025-11-09
+    changes:
+      - Complete authentication and authorization system (JWT + RBAC)
+      - Full payment and subscription system
+      - Enhanced security (encryption, virus scanning, audit logs)
+      - Comprehensive notifications and preferences
+      - API versioning and pagination
+      - Observability and monitoring
+      - Feature flags for safe rollouts
+      - Complete documentation structure
+      - Production deployment strategy
+      - Cost estimation and business model
+      - Marketing and GTM strategy
+      - Legal and compliance framework
+    status: PRODUCTION READY
+  
+  v3.5:
+    date: 2025-11-09
+    changes:
+      - Initial comprehensive spec
+      - Core entities and relationships
+      - Business rules
+      - Basic API structure
+    status: FUNCTIONAL BUT INCOMPLETE
+
+# ==========================================
+# APPENDIX
+# ==========================================
+appendix:
+  glossary:
+    tenant: A single music school instance in the multi-tenant system
+    school_id: Primary tenant isolation key
+    enrollment: The process of registering a student in a course
+    renewal: Annual re-enrollment process
+    waitlist: Queue of students waiting for available lesson slots
+    makeup_lesson: Rescheduled lesson to compensate for absence
+    recital: Public performance event for students
+    guardian: Parent or legal responsible for a student
+    lesson_slot: Specific date/time/room allocation for a lesson
+  
+  acronyms:
+    RBAC: Role-Based Access Control
+    JWT: JSON Web Token
+    MFA: Multi-Factor Authentication
+    LGPD: Lei Geral de Proteção de Dados (Brazilian GDPR)
+    GDPR: General Data Protection Regulation
+    PCI_DSS: Payment Card Industry Data Security Standard
+    RTO: Recovery Time Objective
+    RPO: Recovery Point Objective
+    SLA: Service Level Agreement
+    KPI: Key Performance Indicator
+    LTV: Lifetime Value
+    CAC: Customer Acquisition Cost
+    MRR: Monthly Recurring Revenue
+    ARR: Annual Recurring Revenue
+    NPS: Net Promoter Score
+  
+  resources:
+    documentation: https://docs.solmaior.com
+    api_reference: https://docs.solmaior.com/api
+    status_page: https://status.solmaior.com
+    blog: https://blog.solmaior.com
+    support_email: suporte@solmaior.com
+    sales_email: vendas@solmaior.com
+    github: https://github.com/solmaior
+  
+  references:
+    - "The Lean Startup - Eric Ries"
+    - "Inspired - Marty Cagan"
+    - "Zero to One - Peter Thiel"
+    - "OWASP Top 10 Security Risks"
+    - "Twelve-Factor App Methodology"
+    - "PostgreSQL Performance Optimization"
+    - "AWS Well-Architected Framework"
+
+# END OF SPECIFICATION
+
+
+# ==========================================
+# DOCUMENTATION COMPLETENESS REVIEW (ASSESSMENT)
+# ==========================================
+
+# 11. Interface do Usuário (UI/UX)
+
+status: parcial  
+pontuação: 7/10  
+observações:
+  - Frameworks front-end bem definidos (Tailwind CSS, Bootstrap, React opcional).
+  - Falta documentação visual de fluxo de navegação entre módulos (Admin, Secretaria, Professor, Aluno, Responsável).
+  - Não há protótipos de telas, wireframes ou user journey maps incluídos.
+  - Recomenda-se adicionar um **User Journey Map** representando o fluxo completo desde o login até as principais ações (agendamento, matrícula, pagamento, feedback).
+  - Incluir wireframes ou diagramas de interação ajudará o time de design e desenvolvimento front-end a manter consistência e reduzir retrabalho.
+
+melhorias sugeridas:
+  - Criar wireframes principais: 
+      - Dashboard administrativo
+      - Agenda global (FullCalendar)
+      - Tela de matrícula e renovação
+      - Portal do aluno e responsável
+  - Adicionar seção `ui_flows` no SPEC com links para os protótipos no Figma ou ferramenta equivalente.
+  - Padronizar navegação e componentes base usando guidelines de design system.
+
+
+# 12. Testes e Qualidade
+
+status: parcial  
+pontuação: 7/10  
+observações:
+  - Estratégia de testes mencionada (“testing strategy detalhada”), mas sem detalhamento formal dos tipos, ferramentas e cobertura.
+  - Não há descrição dos ambientes de teste (local, staging, produção monitorada) nem política de versionamento de releases testadas.
+  - Falta documentação sobre automação de testes contínuos (CI/CD) e critérios de aprovação antes do deploy.
+  - Cobertura de testes unitários e de integração não especificada.
+  - Logs e observabilidade estão bem definidos, o que facilita auditoria de falhas, mas não substitui uma suíte de testes formal.
+
+melhorias sugeridas:
+  - Definir **padrão de testes automatizados**:
+      - Unitários: `pytest` com `coverage >= 85%`
+      - Integração: `Flask-Testing` + `requests` simulando endpoints REST
+      - E2E (frontend): `Playwright` ou `Cypress` simulando jornadas de usuário
+  - Adicionar relatório de cobertura automática (ex: `pytest-cov` + badge no README).
+  - Incluir testes de carga (ex: `locust` ou `k6`) para endpoints críticos como `/payments`, `/lessons`, `/renewals`.
+  - Integrar pipeline CI/CD (ex: GitHub Actions) executando testes em cada push para branch principal.
+  - Documentar critérios de aceitação e política de rollback em caso de falhas.
+
+referências:
+  - [Flask Testing Patterns – Flask Documentation](https://flask.palletsprojects.com/en/latest/testing/)
+  - [Pytest Official Documentation](https://docs.pytest.org/)
+  - [Playwright Framework](https://playwright.dev/)
+  - [Cypress Documentation](https://docs.cypress.io/)
+
+
+# 13. Roadmap e Versões Futuras
+
+status: ausente  
+pontuação: 5/10  
+observações:
+  - O SPEC atual cobre completamente a versão 4.1, mas não define o roadmap técnico para versões futuras.
+  - Não há plano de evolução de módulos, migração tecnológica, ou melhorias planejadas.
+  - Incluir um roadmap auxilia na previsibilidade e priorização de entregas.
+
+melhorias sugeridas:
+  - Criar seção `roadmap:` no SPEC com milestones trimestrais, ex:
+      - v4.2 → implementação de CI/CD e suíte de testes automatizados
+      - v4.3 → UI/UX redesign completo e prototipação interativa
+      - v5.0 → suporte a multi-escolas com dashboards independentes
+  - Adicionar histórico de mudanças planejadas e seus responsáveis.
+  - Incluir campo `release_notes` no SPEC para registro padronizado das versões futuras.
+
+# ==========================================
+# END OF DOCUMENT
+# ==========================================

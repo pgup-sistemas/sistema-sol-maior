@@ -1,0 +1,202 @@
+{% extends 'base.html' %}
+
+{% block title %}Meu Calendário - SolMaior{% endblock %}
+
+{% block content %}
+<div class="min-h-screen bg-gray-50">
+    <!-- Header -->
+    <div class="bg-white shadow">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="py-6">
+                <div class="flex items-center justify-between">
+                    <h1 class="text-3xl font-bold text-gray-900">Meu Calendário</h1>
+                    <a href="{{ url_for('student_portal.dashboard') }}" class="text-blue-600 hover:text-blue-800">
+                        ← Voltar ao Dashboard
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        <!-- Calendar Container -->
+        <div class="bg-white shadow rounded-lg">
+            <div class="px-6 py-4 border-b border-gray-200">
+                <h3 class="text-lg font-medium text-gray-900">Calendário de Aulas</h3>
+                <p class="mt-1 text-sm text-gray-500">Visualize todas as suas aulas agendadas</p>
+            </div>
+            <div class="p-6">
+                <div id="calendar" class="min-h-screen"></div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Lesson Modal -->
+<div x-data="{
+    open: false,
+    lesson: {
+        id: null,
+        title: '',
+        start: '',
+        end: '',
+        course: '',
+        teacher: '',
+        room: '',
+        status: ''
+    }
+}"
+     x-show="open"
+     x-transition
+     @keydown.escape.window="open = false"
+     @open-lesson-modal.window="open = true; lesson = $event.detail"
+     class="fixed inset-0 z-50 overflow-y-auto"
+     style="display: none;">
+    <div class="flex items-end justify-center min-h-screen pt-4 px-4 pb-20 text-center sm:block sm:p-0">
+        <!-- Background overlay -->
+        <div class="fixed inset-0 bg-gray-500 bg-opacity-75 transition-opacity" @click="open = false"></div>
+
+        <!-- Modal panel -->
+        <div class="inline-block align-bottom bg-white rounded-lg text-left overflow-hidden shadow-xl transform transition-all sm:my-8 sm:align-middle sm:max-w-lg sm:w-full">
+            <div class="bg-white px-4 pt-5 pb-4 sm:p-6 sm:pb-4">
+                <div class="sm:flex sm:items-start">
+                    <div class="mt-3 text-center sm:mt-0 sm:text-left w-full">
+                        <div class="flex items-center justify-between mb-4">
+                            <h3 class="text-lg leading-6 font-medium text-gray-900">
+                                Detalhes da Aula
+                            </h3>
+                            <button @click="open = false" class="text-gray-400 hover:text-gray-600">
+                                <svg class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+                                </svg>
+                            </button>
+                        </div>
+
+                        <div class="grid grid-cols-1 gap-4">
+                            <div>
+                                <dt class="text-sm font-medium text-gray-500">Título</dt>
+                                <dd class="mt-1 text-sm text-gray-900" x-text="lesson.title"></dd>
+                            </div>
+                            <div>
+                                <dt class="text-sm font-medium text-gray-500">Curso</dt>
+                                <dd class="mt-1 text-sm text-gray-900" x-text="lesson.course"></dd>
+                            </div>
+                            <div>
+                                <dt class="text-sm font-medium text-gray-500">Professor</dt>
+                                <dd class="mt-1 text-sm text-gray-900" x-text="lesson.teacher"></dd>
+                            </div>
+                            <div>
+                                <dt class="text-sm font-medium text-gray-500">Sala</dt>
+                                <dd class="mt-1 text-sm text-gray-900" x-text="lesson.room"></dd>
+                            </div>
+                            <div>
+                                <dt class="text-sm font-medium text-gray-500">Data/Hora Início</dt>
+                                <dd class="mt-1 text-sm text-gray-900" x-text="lesson.start ? new Date(lesson.start).toLocaleString('pt-BR') : ''"></dd>
+                            </div>
+                            <div>
+                                <dt class="text-sm font-medium text-gray-500">Data/Hora Fim</dt>
+                                <dd class="mt-1 text-sm text-gray-900" x-text="lesson.end ? new Date(lesson.end).toLocaleString('pt-BR') : ''"></dd>
+                            </div>
+                            <div>
+                                <dt class="text-sm font-medium text-gray-500">Status</dt>
+                                <dd class="mt-1">
+                                    <span class="inline-flex rounded-full px-2 py-1 text-xs font-semibold
+                                        bg-green-100 text-green-800" x-text="lesson.status">
+                                    </span>
+                                </dd>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Actions -->
+            <div class="bg-gray-50 px-4 py-3 sm:px-6 sm:flex sm:flex-row-reverse">
+                <div class="flex space-x-3">
+                    <a :href="'{{ url_for(\"student_portal.reschedule\", lesson_id=\"\") }}' + lesson.id"
+                       class="inline-flex justify-center rounded-md border border-transparent shadow-sm px-4 py-2 bg-blue-600 text-base font-medium text-white hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 sm:text-sm">
+                        Remarcar Aula
+                    </a>
+                    <button @click="open = false"
+                            class="inline-flex justify-center rounded-md border border-gray-300 shadow-sm px-4 py-2 bg-white text-base font-medium text-gray-700 hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary-500 sm:text-sm">
+                        Fechar
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+{{ super() }}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const calendarEl = document.getElementById('calendar');
+
+    const calendar = new FullCalendar.Calendar(calendarEl, {
+        locale: 'pt-br',
+        initialView: 'timeGridWeek',
+        headerToolbar: {
+            left: 'prev,next today',
+            center: 'title',
+            right: 'dayGridMonth,timeGridWeek,timeGridDay'
+        },
+        buttonText: {
+            today: 'Hoje',
+            month: 'Mês',
+            week: 'Semana',
+            day: 'Dia'
+        },
+        height: 'auto',
+        events: {
+            url: '{{ url_for("calendar_views.get_student_events", student_id=student_id) }}',
+            method: 'GET',
+            failure: function() {
+                alert('Erro ao carregar eventos do calendário');
+            }
+        },
+        eventClick: function(info) {
+            // Show lesson details modal
+            showLessonModal(info.event);
+        },
+        eventDisplay: 'block',
+        dayMaxEvents: true,
+        moreLinkClick: 'popover',
+        slotMinTime: '08:00:00',
+        slotMaxTime: '22:00:00',
+        businessHours: {
+            daysOfWeek: [1, 2, 3, 4, 5], // Monday - Friday
+            startTime: '08:00',
+            endTime: '18:00',
+        },
+        nowIndicator: true,
+        editable: false, // Students cannot edit events directly
+        eventTimeFormat: {
+            hour: '2-digit',
+            minute: '2-digit',
+            meridiem: false
+        }
+    });
+
+    calendar.render();
+
+    // Lesson modal functions
+    function showLessonModal(event) {
+        // Dispatch event to open lesson modal with event data
+        window.dispatchEvent(new CustomEvent('open-lesson-modal', {
+            detail: {
+                id: event.id,
+                title: event.title,
+                start: event.start,
+                end: event.end,
+                course: event.extendedProps.course,
+                teacher: event.extendedProps.teacher,
+                room: event.extendedProps.room,
+                status: event.extendedProps.status
+            }
+        }));
+    }
+});
+</script>
+{% endblock %}

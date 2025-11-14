@@ -1,0 +1,273 @@
+{% extends "public/base.html" %}
+
+{% block title %}Contato - Sol Maior{% endblock %}
+
+{% block content %}
+<!-- Page Header -->
+<section class="bg-primary-600 text-white py-16">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div class="text-center">
+            <h1 class="text-4xl font-bold mb-4">Entre em Contato</h1>
+            <p class="text-xl text-blue-100">Estamos aqui para ajudar você a começar sua jornada musical</p>
+        </div>
+    </div>
+</section>
+
+<!-- Contact Section -->
+<section class="py-16 bg-white">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-12">
+            <!-- Contact Form -->
+            <div>
+                <h2 class="text-3xl font-bold text-gray-900 mb-6">Fale Conosco</h2>
+                <p class="text-gray-600 mb-8">
+                    Tem dúvidas sobre nossos cursos? Quer agendar uma visita?
+                    Preencha o formulário abaixo e entraremos em contato o mais breve possível.
+                </p>
+
+                <form action="{{ url_for('public.contact') }}" method="POST" class="space-y-6">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
+
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                        <div>
+                            <label for="name" class="block text-sm font-medium text-gray-700 mb-2">Nome Completo *</label>
+                            <input type="text" id="name" name="name" required
+                                   class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-primary-500">
+                        </div>
+                        <div>
+                            <label for="email" class="block text-sm font-medium text-gray-700 mb-2">Email *</label>
+                            <input type="email" id="email" name="email" required
+                                   class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-primary-500">
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                        <div>
+                            <label for="phone" class="block text-sm font-medium text-gray-700 mb-2">Telefone</label>
+                            <input type="tel" id="phone" name="phone"
+                                   class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-primary-500">
+                        </div>
+                        <div>
+                            <label for="subject" class="block text-sm font-medium text-gray-700 mb-2">Assunto *</label>
+                            <select id="subject" name="subject" required
+                                    class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-primary-500">
+                                <option value="">Selecione...</option>
+                                <option value="informacoes_cursos">Informações sobre cursos</option>
+                                <option value="agendamento_visita">Agendamento de visita</option>
+                                <option value="aula_experimental">Aula experimental</option>
+                                <option value="duvidas_gerais">Dúvidas gerais</option>
+                                <option value="reclamacao">Reclamação</option>
+                                <option value="sugestao">Sugestão</option>
+                                <option value="outros">Outros</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div>
+                        <label for="message" class="block text-sm font-medium text-gray-700 mb-2">Mensagem *</label>
+                        <textarea id="message" name="message" rows="6" required
+                                  class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-primary-500"
+                                  placeholder="Digite sua mensagem aqui..."></textarea>
+                    </div>
+
+                    <button type="submit" class="w-full bg-primary-600 text-white py-3 px-6 rounded-md hover:bg-primary-700 transition-colors font-semibold">
+                        <i class="fas fa-paper-plane mr-2"></i>
+                        Enviar Mensagem
+                    </button>
+                </form>
+            </div>
+
+            <!-- Contact Info -->
+            <div>
+                <h2 class="text-3xl font-bold text-gray-900 mb-6">Informações de Contato</h2>
+
+                <div class="space-y-8">
+                    <!-- Address -->
+                    <div class="flex items-start">
+                        <div class="w-12 h-12 bg-primary-100 rounded-lg flex items-center justify-center mr-4">
+                            <i class="fas fa-map-marker-alt text-primary-600"></i>
+                        </div>
+                        <div>
+                            <h3 class="text-lg font-semibold text-gray-900 mb-1">Endereço</h3>
+                            <p class="text-gray-600">
+                                Rua da Música, 123<br>
+                                Vila Madalena<br>
+                                São Paulo, SP - 05435-000<br>
+                                Brasil
+                            </p>
+                        </div>
+                    </div>
+
+                    <!-- Phone -->
+                    <div class="flex items-start">
+                        <div class="w-12 h-12 bg-primary-100 rounded-lg flex items-center justify-center mr-4">
+                            <i class="fas fa-phone text-primary-600"></i>
+                        </div>
+                        <div>
+                            <h3 class="text-lg font-semibold text-gray-900 mb-1">Telefone</h3>
+                            <p class="text-gray-600 mb-1">
+                                <a href="tel:+5511999999999" class="hover:text-primary-600 transition-colors">
+                                    (11) 99999-9999
+                                </a>
+                            </p>
+                            <p class="text-sm text-gray-500">Segunda a Sexta, 9h às 18h</p>
+                        </div>
+                    </div>
+
+                    <!-- Email -->
+                    <div class="flex items-start">
+                        <div class="w-12 h-12 bg-primary-100 rounded-lg flex items-center justify-center mr-4">
+                            <i class="fas fa-envelope text-primary-600"></i>
+                        </div>
+                        <div>
+                            <h3 class="text-lg font-semibold text-gray-900 mb-1">Email</h3>
+                            <p class="text-gray-600 mb-1">
+                                <a href="mailto:contato@solmaior.com" class="hover:text-primary-600 transition-colors">
+                                    contato@solmaior.com
+                                </a>
+                            </p>
+                            <p class="text-sm text-gray-500">Respondemos em até 24 horas</p>
+                        </div>
+                    </div>
+
+                    <!-- Business Hours -->
+                    <div class="flex items-start">
+                        <div class="w-12 h-12 bg-primary-100 rounded-lg flex items-center justify-center mr-4">
+                            <i class="fas fa-clock text-primary-600"></i>
+                        </div>
+                        <div>
+                            <h3 class="text-lg font-semibold text-gray-900 mb-1">Horário de Funcionamento</h3>
+                            <div class="text-gray-600 space-y-1">
+                                <p><strong>Segunda a Sexta:</strong> 9h às 18h</p>
+                                <p><strong>Sábado:</strong> 9h às 13h</p>
+                                <p><strong>Domingo:</strong> Fechado</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Social Media -->
+                <div class="mt-8">
+                    <h3 class="text-lg font-semibold text-gray-900 mb-4">Redes Sociais</h3>
+                    <div class="flex space-x-4">
+                        <a href="#" class="w-10 h-10 bg-primary-100 rounded-lg flex items-center justify-center hover:bg-primary-200 transition-colors">
+                            <i class="fab fa-facebook-f text-primary-600"></i>
+                        </a>
+                        <a href="#" class="w-10 h-10 bg-primary-100 rounded-lg flex items-center justify-center hover:bg-primary-200 transition-colors">
+                            <i class="fab fa-instagram text-primary-600"></i>
+                        </a>
+                        <a href="#" class="w-10 h-10 bg-primary-100 rounded-lg flex items-center justify-center hover:bg-primary-200 transition-colors">
+                            <i class="fab fa-youtube text-primary-600"></i>
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Map Section -->
+<section class="py-16 bg-gray-50">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div class="text-center mb-8">
+            <h2 class="text-3xl font-bold text-gray-900 mb-4">Como Chegar</h2>
+            <p class="text-xl text-gray-600">Localização privilegiada no coração de São Paulo</p>
+        </div>
+
+        <!-- Map Placeholder -->
+        <div class="bg-white rounded-lg shadow-md overflow-hidden">
+            <div class="h-96 bg-gray-200 flex items-center justify-center">
+                <div class="text-center">
+                    <i class="fas fa-map-marked-alt text-4xl text-gray-400 mb-4"></i>
+                    <p class="text-gray-600">Mapa interativo em breve</p>
+                    <p class="text-sm text-gray-500 mt-2">
+                        Rua da Música, 123 - Vila Madalena, São Paulo - SP
+                    </p>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- FAQ Section -->
+<section class="py-16 bg-white">
+    <div class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div class="text-center mb-12">
+            <h2 class="text-3xl font-bold text-gray-900 mb-4">Perguntas Frequentes</h2>
+            <p class="text-xl text-gray-600">Tire suas dúvidas antes de entrar em contato</p>
+        </div>
+
+        <div class="space-y-6">
+            <div class="border border-gray-200 rounded-lg">
+                <button class="w-full px-6 py-4 text-left focus:outline-none focus:ring-2 focus:ring-primary-500" onclick="toggleFAQ(this)">
+                    <div class="flex items-center justify-between">
+                        <h3 class="text-lg font-medium text-gray-900">Como funciona a aula experimental?</h3>
+                        <i class="fas fa-chevron-down text-gray-400 transform transition-transform"></i>
+                    </div>
+                </button>
+                <div class="px-6 pb-4 hidden">
+                    <p class="text-gray-600 mt-2">
+                        A aula experimental é gratuita e dura 30 minutos. É uma oportunidade para você conhecer nosso método de ensino,
+                        conhecer o professor e o ambiente da escola. Basta preencher o formulário em nosso site ou ligar para agendar.
+                    </p>
+                </div>
+            </div>
+
+            <div class="border border-gray-200 rounded-lg">
+                <button class="w-full px-6 py-4 text-left focus:outline-none focus:ring-2 focus:ring-primary-500" onclick="toggleFAQ(this)">
+                    <div class="flex items-center justify-between">
+                        <h3 class="text-lg font-medium text-gray-900">Qual a idade mínima para começar?</h3>
+                        <i class="fas fa-chevron-down text-gray-400 transform transition-transform"></i>
+                    </div>
+                </button>
+                <div class="px-6 pb-4 hidden">
+                    <p class="text-gray-600 mt-2">
+                        Aceitamos alunos a partir de 6 anos. Para crianças menores, oferecemos aulas especiais adaptadas
+                        à idade e ao desenvolvimento motor. Entre em contato para avaliar a melhor opção.
+                    </p>
+                </div>
+            </div>
+
+            <div class="border border-gray-200 rounded-lg">
+                <button class="w-full px-6 py-4 text-left focus:outline-none focus:ring-2 focus:ring-primary-500" onclick="toggleFAQ(this)">
+                    <div class="flex items-center justify-between">
+                        <h3 class="text-lg font-medium text-gray-900">Como funciona o pagamento?</h3>
+                        <i class="fas fa-chevron-down text-gray-400 transform transition-transform"></i>
+                    </div>
+                </button>
+                <div class="px-6 pb-4 hidden">
+                    <p class="text-gray-600 mt-2">
+                        Trabalhamos com mensalidades fixas, pagas até o dia 5 de cada mês. Aceitamos PIX, boleto bancário
+                        e cartão de crédito. Oferecemos desconto de 5% para pagamento à vista anual.
+                    </p>
+                </div>
+            </div>
+
+            <div class="border border-gray-200 rounded-lg">
+                <button class="w-full px-6 py-4 text-left focus:outline-none focus:ring-2 focus:ring-primary-500" onclick="toggleFAQ(this)">
+                    <div class="flex items-center justify-between">
+                        <h3 class="text-lg font-medium text-gray-900">Posso trocar de instrumento?</h3>
+                        <i class="fas fa-chevron-down text-gray-400 transform transition-transform"></i>
+                    </div>
+                </button>
+                <div class="px-6 pb-4 hidden">
+                    <p class="text-gray-600 mt-2">
+                        Sim! Após 3 meses de aula, você pode solicitar uma mudança de instrumento sem custo adicional.
+                        Nossa equipe irá avaliar e orientar a melhor transição para você.
+                    </p>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<script>
+function toggleFAQ(button) {
+    const content = button.nextElementSibling;
+    const icon = button.querySelector('i');
+
+    content.classList.toggle('hidden');
+    icon.classList.toggle('rotate-180');
+}
+</script>
+{% endblock %}

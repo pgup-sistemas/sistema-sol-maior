@@ -1,0 +1,236 @@
+{% extends "public/base.html" %}
+
+{% block title %}Biblioteca - Sol Maior{% endblock %}
+
+{% block content %}
+<!-- Page Header -->
+<section class="bg-primary-600 text-white py-16">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div class="text-center">
+            <h1 class="text-4xl font-bold mb-4">Biblioteca Musical</h1>
+            <p class="text-xl text-blue-100">Materiais gratuitos para aprimorar seus conhecimentos musicais</p>
+        </div>
+    </div>
+</section>
+
+<!-- Search and Filters -->
+<section class="py-8 bg-white border-b">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div class="flex flex-col md:flex-row gap-4 items-center justify-between">
+            <!-- Search -->
+            <div class="flex-1 max-w-md">
+                <form method="GET" class="flex">
+                    <input type="text"
+                           name="search"
+                           value="{{ filters.search or '' }}"
+                           placeholder="Buscar materiais..."
+                           class="flex-1 px-4 py-2 border border-gray-300 rounded-l-md focus:outline-none focus:ring-2 focus:ring-primary-500">
+                    <button type="submit" class="px-4 py-2 bg-primary-600 text-white rounded-r-md hover:bg-primary-700">
+                        <i class="fas fa-search"></i>
+                    </button>
+                </form>
+            </div>
+
+            <!-- Category Filter -->
+            <div>
+                <select name="category" onchange="this.form.submit()" form="filterForm" class="px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-primary-500">
+                    <option value="">Todas as Categorias</option>
+                    {% for category in filters.available_categories %}
+                        <option value="{{ category }}" {% if filters.category == category %}selected{% endif %}>
+                            {{ category|replace('_', ' ')|title }}
+                        </option>
+                    {% endfor %}
+                </select>
+            </div>
+        </div>
+
+        <form id="filterForm" method="GET" class="hidden">
+            <input type="hidden" name="search" value="{{ filters.search or '' }}">
+        </form>
+    </div>
+</section>
+
+<!-- Materials Grid -->
+<section class="py-16 bg-gray-50">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        {% if materials %}
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
+                {% for material in materials %}
+                <div class="bg-white rounded-lg shadow-md overflow-hidden hover:shadow-lg transition-shadow fade-in-on-scroll">
+                    <!-- Material Preview -->
+                    <div class="h-48 bg-gradient-to-r from-primary-400 to-primary-600 flex items-center justify-center">
+                        {% if material.thumbnail_url %}
+                            <img src="{{ material.thumbnail_url }}" alt="{{ material.title }}" class="w-full h-full object-cover">
+                        {% else %}
+                            <div class="text-center">
+                                {% if material.category == 'sheet_music' %}
+                                    <i class="fas fa-music text-4xl text-white mb-2"></i>
+                                {% elif material.category == 'video' %}
+                                    <i class="fas fa-play-circle text-4xl text-white mb-2"></i>
+                                {% elif material.category == 'audio' %}
+                                    <i class="fas fa-volume-up text-4xl text-white mb-2"></i>
+                                {% else %}
+                                    <i class="fas fa-file text-4xl text-white mb-2"></i>
+                                {% endif %}
+                                <div class="text-white font-semibold">{{ material.category|replace('_', ' ')|title }}</div>
+                            </div>
+                        {% endif %}
+                    </div>
+
+                    <!-- Material Info -->
+                    <div class="p-6">
+                        <div class="flex items-center justify-between mb-2">
+                            <span class="px-2 py-1 bg-primary-100 text-primary-800 text-xs font-medium rounded-full">
+                                {{ material.category|replace('_', ' ')|title }}
+                            </span>
+                            {% if material.price and material.price > 0 %}
+                                <span class="text-sm text-green-600 font-medium">Pago</span>
+                            {% else %}
+                                <span class="text-sm text-blue-600 font-medium">Gratuito</span>
+                            {% endif %}
+                        </div>
+
+                        <h3 class="text-xl font-semibold text-gray-900 mb-2">{{ material.title }}</h3>
+
+                        {% if material.description %}
+                            <p class="text-gray-600 mb-4 line-clamp-3">{{ material.description }}</p>
+                        {% endif %}
+
+                        <div class="space-y-2 mb-4">
+                            {% if material.file_size_bytes %}
+                                <div class="flex items-center text-sm text-gray-600">
+                                    <i class="fas fa-weight mr-2"></i>
+                                    {{ (material.file_size_bytes / 1024 / 1024)|round(2) }} MB
+                                </div>
+                            {% endif %}
+                            <div class="flex items-center text-sm text-gray-600">
+                                <i class="fas fa-calendar mr-2"></i>
+                                {{ material.created_at.strftime('%d/%m/%Y') }}
+                            </div>
+                            {% if material.download_count %}
+                                <div class="flex items-center text-sm text-gray-600">
+                                    <i class="fas fa-download mr-2"></i>
+                                    {{ material.download_count }} downloads
+                                </div>
+                            {% endif %}
+                        </div>
+
+                        <div class="flex items-center justify-between">
+                            {% if material.price and material.price > 0 %}
+                                <div>
+                                    <span class="text-2xl font-bold text-primary-600">R$ {{ material.price }}</span>
+                                </div>
+                                <button class="inline-flex items-center px-4 py-2 bg-primary-600 text-white text-sm font-medium rounded-md hover:bg-primary-700 transition-colors">
+                                    <i class="fas fa-shopping-cart mr-2"></i>
+                                    Comprar
+                                </button>
+                            {% else %}
+                                <div>
+                                    <span class="text-sm text-green-600 font-medium">Download gratuito</span>
+                                </div>
+                                <a href="{{ material.file_url }}"
+                                   target="_blank"
+                                   class="inline-flex items-center px-4 py-2 bg-primary-600 text-white text-sm font-medium rounded-md hover:bg-primary-700 transition-colors">
+                                    <i class="fas fa-download mr-2"></i>
+                                    Download
+                                </a>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+
+            <!-- Pagination -->
+            {% if pagination.pages > 1 %}
+            <div class="mt-12 flex justify-center">
+                <nav class="flex items-center space-x-2">
+                    {% if pagination.page > 1 %}
+                        <a href="{{ url_for('public.library', page=pagination.page-1, **filters) }}"
+                           class="px-3 py-2 text-sm font-medium text-gray-500 bg-white border border-gray-300 rounded-md hover:bg-gray-50">
+                            <i class="fas fa-chevron-left mr-1"></i>
+                            Anterior
+                        </a>
+                    {% endif %}
+
+                    {% for page_num in range(max(1, pagination.page-2), min(pagination.pages+1, pagination.page+3)) %}
+                        <a href="{{ url_for('public.library', page=page_num, **filters) }}"
+                           class="px-3 py-2 text-sm font-medium rounded-md {{ 'bg-primary-600 text-white' if page_num == pagination.page else 'text-gray-500 bg-white border border-gray-300 hover:bg-gray-50' }}">
+                            {{ page_num }}
+                        </a>
+                    {% endfor %}
+
+                    {% if pagination.page < pagination.pages %}
+                        <a href="{{ url_for('public.library', page=pagination.page+1, **filters) }}"
+                           class="px-3 py-2 text-sm font-medium text-gray-500 bg-white border border-gray-300 rounded-md hover:bg-gray-50">
+                            Próximo
+                            <i class="fas fa-chevron-right ml-1"></i>
+                        </a>
+                    {% endif %}
+                </nav>
+            </div>
+            {% endif %}
+        {% else %}
+            <div class="text-center py-16">
+                <i class="fas fa-book text-6xl text-gray-300 mb-4"></i>
+                <h3 class="text-xl font-semibold text-gray-900 mb-2">Nenhum material encontrado</h3>
+                <p class="text-gray-600 mb-6">Tente ajustar os filtros de busca ou volte em breve para novos conteúdos.</p>
+                <a href="{{ url_for('public.library') }}" class="inline-flex items-center px-4 py-2 bg-primary-600 text-white font-medium rounded-md hover:bg-primary-700">
+                    <i class="fas fa-times mr-2"></i>
+                    Limpar Filtros
+                </a>
+            </div>
+        {% endif %}
+    </div>
+</section>
+
+<!-- About Library -->
+<section class="py-16 bg-white">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div class="text-center mb-12">
+            <h2 class="text-3xl font-bold text-gray-900 mb-4">Sobre Nossa Biblioteca</h2>
+            <p class="text-xl text-gray-600">Recursos gratuitos para seu desenvolvimento musical</p>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-8">
+            <div class="text-center fade-in-on-scroll">
+                <div class="w-16 h-16 bg-primary-100 rounded-full flex items-center justify-center mx-auto mb-4">
+                    <i class="fas fa-music text-2xl text-primary-600"></i>
+                </div>
+                <h3 class="text-xl font-semibold text-gray-900 mb-2">Partituras</h3>
+                <p class="text-gray-600">Coleção de partituras digitais para diversos instrumentos e níveis.</p>
+            </div>
+
+            <div class="text-center fade-in-on-scroll">
+                <div class="w-16 h-16 bg-primary-100 rounded-full flex items-center justify-center mx-auto mb-4">
+                    <i class="fas fa-play-circle text-2xl text-primary-600"></i>
+                </div>
+                <h3 class="text-xl font-semibold text-gray-900 mb-2">Vídeos Tutoriais</h3>
+                <p class="text-gray-600">Aulas em vídeo explicando técnicas, exercícios e conceitos musicais.</p>
+            </div>
+
+            <div class="text-center fade-in-on-scroll">
+                <div class="w-16 h-16 bg-primary-100 rounded-full flex items-center justify-center mx-auto mb-4">
+                    <i class="fas fa-graduation-cap text-2xl text-primary-600"></i>
+                </div>
+                <h3 class="text-xl font-semibold text-gray-900 mb-2">Teoria Musical</h3>
+                <p class="text-gray-600">Materiais sobre teoria musical, harmonia e história da música.</p>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- CTA Section -->
+<section class="py-16 bg-primary-600">
+    <div class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
+        <h2 class="text-3xl font-bold text-white mb-4">Quer contribuir com a biblioteca?</h2>
+        <p class="text-xl text-blue-100 mb-8">
+            Professores e alunos podem enviar sugestões de materiais para enriquecer nossa coleção.
+        </p>
+        <a href="{{ url_for('public.contact') }}" class="inline-flex items-center px-8 py-4 bg-white text-primary-600 font-semibold rounded-lg hover:bg-gray-50 transition-colors">
+            <i class="fas fa-envelope mr-2"></i>
+            Enviar Sugestão
+        </a>
+    </div>
+</section>
+{% endblock %}

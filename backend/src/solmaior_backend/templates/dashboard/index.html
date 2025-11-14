@@ -1,0 +1,185 @@
+{% extends "base.html" %}
+
+{% block title %}Dashboard • Sol Maior{% endblock %}
+
+{% block page_title %}Dashboard{% endblock %}
+
+{% block content %}
+<div class="space-y-8">
+  <!-- Metric cards -->
+  <div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+    {% for metric in summary.metrics %}
+    <div class="bg-white rounded-xl shadow-sm border border-gray-200 p-5">
+      <p class="text-sm font-medium text-gray-500">{{ metric.label }}</p>
+      <p class="mt-3 text-3xl font-semibold text-gray-900">{{ metric.value }}</p>
+      {% if metric.trend_label and metric.trend_value %}
+      <p class="mt-2 text-xs text-gray-500">
+        {{ metric.trend_label }}: <span class="font-medium text-gray-700">{{ metric.trend_value }}</span>
+      </p>
+      {% endif %}
+    </div>
+    {% endfor %}
+  </div>
+
+  <div class="grid gap-6 lg:grid-cols-3">
+    <!-- Revenue trend chart -->
+    <div class="lg:col-span-2">
+      <div class="bg-white rounded-xl shadow-sm border border-gray-200 p-6">
+        <div class="flex items-center justify-between">
+          <h2 class="text-lg font-semibold text-gray-900">Receita (últimos 6 meses)</h2>
+        </div>
+        <div class="mt-6">
+          <canvas id="revenueTrendChart" height="160"></canvas>
+        </div>
+      </div>
+    </div>
+
+    <!-- Quick Actions -->
+    <div>
+      <div class="bg-white rounded-xl shadow-sm border border-gray-200 p-6">
+        <div class="flex items-center justify-between">
+          <h2 class="text-lg font-semibold text-gray-900">Ações Rápidas</h2>
+        </div>
+        <div class="mt-6 space-y-3">
+          <a href="{{ url_for('subscription_views.list_subscriptions') }}"
+             class="flex items-center justify-between p-3 rounded-lg border border-gray-200 hover:border-primary-300 hover:bg-primary-50 transition-colors group">
+            <div class="flex items-center">
+              <div class="flex-shrink-0">
+                <svg class="h-6 w-6 text-primary-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+                </svg>
+              </div>
+              <div class="ml-3">
+                <p class="text-sm font-medium text-gray-900 group-hover:text-primary-700">Nova Assinatura</p>
+                <p class="text-xs text-gray-500">Cadastrar aluno</p>
+              </div>
+            </div>
+            <svg class="h-5 w-5 text-gray-400 group-hover:text-primary-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7" />
+            </svg>
+          </a>
+
+          <a href="{{ url_for('invoice_views.list_invoices') }}"
+             class="flex items-center justify-between p-3 rounded-lg border border-gray-200 hover:border-primary-300 hover:bg-primary-50 transition-colors group">
+            <div class="flex items-center">
+              <div class="flex-shrink-0">
+                <svg class="h-6 w-6 text-primary-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+                </svg>
+              </div>
+              <div class="ml-3">
+                <p class="text-sm font-medium text-gray-900 group-hover:text-primary-700">Nova Fatura</p>
+                <p class="text-xs text-gray-500">Emitir cobrança</p>
+              </div>
+            </div>
+            <svg class="h-5 w-5 text-gray-400 group-hover:text-primary-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7" />
+            </svg>
+          </a>
+
+          <a href="{{ url_for('calendar_views.index') }}"
+             class="flex items-center justify-between p-3 rounded-lg border border-gray-200 hover:border-primary-300 hover:bg-primary-50 transition-colors group">
+            <div class="flex items-center">
+              <div class="flex-shrink-0">
+                <svg class="h-6 w-6 text-primary-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
+                </svg>
+              </div>
+              <div class="ml-3">
+                <p class="text-sm font-medium text-gray-900 group-hover:text-primary-700">Agendar Aula</p>
+                <p class="text-xs text-gray-500">Criar evento</p>
+              </div>
+            </div>
+            <svg class="h-5 w-5 text-gray-400 group-hover:text-primary-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7" />
+            </svg>
+          </a>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="grid gap-6 lg:grid-cols-2">
+    <!-- Upcoming lessons -->
+    <div>
+      <div class="bg-white rounded-xl shadow-sm border border-gray-200 p-6">
+        <div class="flex items-center justify-between">
+          <h2 class="text-lg font-semibold text-gray-900">Próximas aulas</h2>
+          <span class="rounded-full bg-primary-100 px-3 py-1 text-xs font-semibold text-primary-700">
+            {{ summary.upcoming_lessons|length }} agendadas
+          </span>
+        </div>
+        <div class="mt-6 space-y-4">
+          {% if summary.upcoming_lessons %}
+            {% for lesson in summary.upcoming_lessons %}
+            <div class="rounded-xl border border-gray-100 bg-gray-50 p-4">
+              <p class="text-sm font-medium text-gray-900">{{ lesson.title }}</p>
+              <p class="mt-1 text-xs text-gray-500">
+                {{ lesson.start_time.strftime('%d/%m/%Y %H:%M') }} ·
+                {{ lesson.teacher_name or 'Professor a confirmar' }}
+              </p>
+              <span class="mt-2 inline-flex rounded-full bg-white px-2.5 py-0.5 text-xs font-semibold text-primary-700">
+                {{ lesson.status|capitalize }}
+              </span>
+            </div>
+            {% endfor %}
+          {% else %}
+            <p class="text-sm text-gray-500">Nenhuma aula futura cadastrada.</p>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+
+    <!-- Overdue payments -->
+    <div>
+      <div class="bg-white rounded-xl shadow-sm border border-gray-200 p-6">
+        <div class="flex items-center justify-between">
+          <h2 class="text-lg font-semibold text-gray-900">Pagamentos em atraso</h2>
+          <span class="rounded-full bg-red-100 px-3 py-1 text-xs font-semibold text-red-700">
+            {{ summary.overdue_payments|length }} pendentes
+          </span>
+        </div>
+        <div class="mt-6 space-y-4">
+          {% if summary.overdue_payments %}
+            {% for payment in summary.overdue_payments %}
+            <div class="rounded-xl border border-red-100 bg-red-50 p-4">
+              <div class="flex items-center justify-between">
+                <div>
+                  <p class="text-sm font-medium text-gray-900">{{ payment.student_name }}</p>
+                  <p class="text-xs text-gray-600">{{ payment.description }}</p>
+                  <p class="text-xs text-red-600 mt-1">
+                    Venceu em {{ payment.due_date.strftime('%d/%m/%Y') }}
+                  </p>
+                </div>
+                <div class="text-right">
+                  <p class="text-sm font-semibold text-red-700">{{ payment.amount }}</p>
+                  <span class="inline-flex rounded-full bg-red-100 px-2 py-0.5 text-xs font-semibold text-red-800">
+                    {{ payment.days_overdue }} dias
+                  </span>
+                </div>
+              </div>
+            </div>
+            {% endfor %}
+          {% else %}
+            <div class="text-center py-8">
+              <svg class="mx-auto h-12 w-12 text-green-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+              </svg>
+              <p class="mt-2 text-sm text-gray-500">Todos os pagamentos em dia!</p>
+            </div>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+{{ super() }}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+  // Chart initialization will be handled here
+});
+</script>
+{% endblock %}

@@ -1,0 +1,340 @@
+{% set role = current_user.role or '' %}
+{% set can_finance = role in ['admin', 'secretary'] %}
+{% set can_manage_students = role in ['admin', 'secretary', 'teacher'] %}
+{% set can_manage_lessons = role in ['admin', 'secretary', 'teacher'] %}
+{% set can_manage_recitals = role in ['admin', 'secretary'] %}
+{% set can_manage_certificates = role in ['admin', 'secretary'] %}
+{% set can_manage_materials = role in ['admin', 'secretary', 'teacher'] %}
+{% set can_view_calendar = role in ['admin', 'secretary', 'teacher'] %}
+{% set can_view_reports = role in ['admin', 'secretary'] %}
+{% set can_manage_portal = role in ['admin', 'secretary'] %}
+{% set is_portal_user = role in ['student', 'guardian'] %}
+
+<!-- Sidebar -->
+<div class="flex">
+    <!-- Mobile sidebar backdrop -->
+    <div x-show="sidebarOpen" 
+         @click="sidebarOpen = false"
+         class="fixed inset-0 bg-gray-600 bg-opacity-75 z-20 lg:hidden"
+         x-transition:enter="transition-opacity ease-linear duration-300"
+         x-transition:enter-start="opacity-0"
+         x-transition:enter-end="opacity-100"
+         x-transition:leave="transition-opacity ease-linear duration-300"
+         x-transition:leave-start="opacity-100"
+         x-transition:leave-end="opacity-0">
+    </div>
+    
+    <!-- Sidebar -->
+    <aside 
+        :class="[
+            sidebarOpen ? 'translate-x-0' : '-translate-x-full',
+            sidebarCollapsed ? 'lg:w-20' : 'lg:w-64'
+        ]"
+        class="fixed inset-y-0 left-0 z-30 w-64 bg-white border-r border-gray-200 transform transition-transform duration-300 ease-in-out lg:translate-x-0 lg:static lg:inset-0 mt-16 overflow-y-auto">
+        <nav class="mt-5 px-3 space-y-1">
+            {% if is_portal_user %}
+                <!-- Portal Dashboard -->
+                <a href="{{ url_for('student_portal.dashboard') }}"
+                   title="Dashboard"
+                   class="group flex items-center px-3 py-2 text-sm font-medium rounded-lg {% if request.endpoint == 'student_portal.dashboard' %}bg-primary-50 text-primary-700 border-r-2 border-primary-600{% else %}text-gray-700 hover:bg-gray-50 hover:text-primary-600{% endif %}"
+                   :class="sidebarCollapsed ? 'lg:justify-center lg:px-2' : ''">
+                    <svg class="h-5 w-5 flex-shrink-0" :class="{ 'mr-3': !sidebarCollapsed }" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" 
+                              d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6" />
+                    </svg>
+                    <span class="ml-3" :class="sidebarCollapsed ? 'lg:hidden' : ''">Dashboard</span>
+                </a>
+
+                <a href="{{ url_for('student_portal.lessons') }}"
+                   title="Minhas aulas"
+                   class="group flex items-center px-3 py-2 text-sm font-medium rounded-lg {% if request.endpoint == 'student_portal.lessons' %}bg-primary-50 text-primary-700 border-r-2 border-primary-600{% else %}text-gray-700 hover:bg-gray-50 hover:text-primary-600{% endif %}"
+                   :class="sidebarCollapsed ? 'lg:justify-center lg:px-2' : ''">
+                    <svg class="h-5 w-5 flex-shrink-0" :class="{ 'mr-3': !sidebarCollapsed }" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                              d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.746 0 3.332.477 4.5 1.253v13C19.832 18.477 18.246 18 16.5 18c-1.746 0-3.332.477-4.5 1.253" />
+                    </svg>
+                    <span class="ml-3" :class="sidebarCollapsed ? 'lg:hidden' : ''">Aulas</span>
+                </a>
+
+                <a href="{{ url_for('student_portal.payments') }}"
+                   title="Pagamentos"
+                   class="group flex items-center px-3 py-2 text-sm font-medium rounded-lg {% if request.endpoint == 'student_portal.payments' %}bg-primary-50 text-primary-700 border-r-2 border-primary-600{% else %}text-gray-700 hover:bg-gray-50 hover:text-primary-600{% endif %}"
+                   :class="sidebarCollapsed ? 'lg:justify-center lg:px-2' : ''">
+                    <svg class="h-5 w-5 flex-shrink-0" :class="{ 'mr-3': !sidebarCollapsed }" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                              d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+                    </svg>
+                    <span class="ml-3" :class="sidebarCollapsed ? 'lg:hidden' : ''">Pagamentos</span>
+                </a>
+
+                <a href="{{ url_for('student_portal.materials') }}"
+                   title="Materiais"
+                   class="group flex items-center px-3 py-2 text-sm font-medium rounded-lg {% if request.endpoint == 'student_portal.materials' %}bg-primary-50 text-primary-700 border-r-2 border-primary-600{% else %}text-gray-700 hover:bg-gray-50 hover:text-primary-600{% endif %}"
+                   :class="sidebarCollapsed ? 'lg:justify-center lg:px-2' : ''">
+                    <svg class="h-5 w-5 flex-shrink-0" :class="{ 'mr-3': !sidebarCollapsed }" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                              d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.746 0 3.332.477 4.5 1.253v13C19.832 18.477 18.246 18 16.5 18c-1.746 0-3.332.477-4.5 1.253" />
+                    </svg>
+                    <span class="ml-3" :class="sidebarCollapsed ? 'lg:hidden' : ''">Materiais</span>
+                </a>
+
+                <a href="{{ url_for('student_portal.calendar') }}"
+                   title="Calendário"
+                   class="group flex items-center px-3 py-2 text-sm font-medium rounded-lg {% if request.endpoint == 'student_portal.calendar' %}bg-primary-50 text-primary-700 border-r-2 border-primary-600{% else %}text-gray-700 hover:bg-gray-50 hover:text-primary-600{% endif %}"
+                   :class="sidebarCollapsed ? 'lg:justify-center lg:px-2' : ''">
+                    <svg class="h-5 w-5 flex-shrink-0" :class="{ 'mr-3': !sidebarCollapsed }" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                              d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
+                    </svg>
+                    <span class="ml-3" :class="sidebarCollapsed ? 'lg:hidden' : ''">Calendário</span>
+                </a>
+
+                <a href="{{ url_for('student_portal.profile') }}"
+                   title="Perfil"
+                   class="group flex items-center px-3 py-2 text-sm font-medium rounded-lg {% if request.endpoint == 'student_portal.profile' %}bg-primary-50 text-primary-700 border-r-2 border-primary-600{% else %}text-gray-700 hover:bg-gray-50 hover:text-primary-600{% endif %}"
+                   :class="sidebarCollapsed ? 'lg:justify-center lg:px-2' : ''">
+                    <svg class="h-5 w-5 flex-shrink-0" :class="{ 'mr-3': !sidebarCollapsed }" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                              d="M5.121 17.804A9 9 0 1119 10.5a5.25 5.25 0 01-7.5 6.708 5.25 5.25 0 01-6.379.596z" />
+                    </svg>
+                    <span class="ml-3" :class="sidebarCollapsed ? 'lg:hidden' : ''">Perfil</span>
+                </a>
+            {% else %}
+                <!-- Dashboard -->
+                <a href="{{ url_for('dashboard_views.index') }}"
+                   title="Dashboard"
+                   class="group flex items-center px-3 py-2 text-sm font-medium rounded-lg {% if request.endpoint == 'dashboard_views.index' %}bg-primary-50 text-primary-700 border-r-2 border-primary-600{% else %}text-gray-700 hover:bg-gray-50 hover:text-primary-600{% endif %}"
+                   :class="sidebarCollapsed ? 'lg:justify-center lg:px-2' : ''">
+                    <svg class="h-5 w-5 flex-shrink-0" :class="{ 'mr-3': !sidebarCollapsed }" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" 
+                              d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6" />
+                    </svg>
+                    <span class="ml-3" :class="sidebarCollapsed ? 'lg:hidden' : ''">Dashboard</span>
+                </a>
+
+                {% if can_finance %}
+                <!-- Divider -->
+                <div class="pt-4 pb-2" :class="sidebarCollapsed ? 'lg:hidden' : ''">
+                    <p class="px-3 text-xs font-semibold text-gray-500 uppercase tracking-wider">
+                        Financeiro
+                    </p>
+                </div>
+
+                <a href="{{ url_for('subscription_views.list_subscriptions') }}"
+                   title="Assinaturas"
+                   class="group flex items-center px-3 py-2 text-sm font-medium rounded-lg {% if 'subscription' in request.endpoint %}bg-primary-50 text-primary-700 border-r-2 border-primary-600{% else %}text-gray-700 hover:bg-gray-50 hover:text-primary-600{% endif %}"
+                   :class="sidebarCollapsed ? 'lg:justify-center lg:px-2' : ''">
+                    <svg class="h-5 w-5 flex-shrink-0" :class="{ 'mr-3': !sidebarCollapsed }" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" 
+                              d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+                    </svg>
+                    <span class="ml-3" :class="sidebarCollapsed ? 'lg:hidden' : ''">Assinaturas</span>
+                </a>
+
+                <a href="{{ url_for('invoice_views.list_invoices') }}"
+                   title="Faturas"
+                   class="group flex items-center px-3 py-2 text-sm font-medium rounded-lg {% if 'invoice' in request.endpoint %}bg-primary-50 text-primary-700 border-r-2 border-primary-600{% else %}text-gray-700 hover:bg-gray-50 hover:text-primary-600{% endif %}"
+                   :class="sidebarCollapsed ? 'lg:justify-center lg:px-2' : ''">
+                    <svg class="h-5 w-5 flex-shrink-0" :class="{ 'mr-3': !sidebarCollapsed }" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" 
+                              d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+                    </svg>
+                    <span class="ml-3" :class="sidebarCollapsed ? 'lg:hidden' : ''">Faturas</span>
+                </a>
+
+                <a href="{{ url_for('waitlist_views.list_waitlist') }}"
+                   title="Lista de espera"
+                   class="group flex items-center px-3 py-2 text-sm font-medium rounded-lg {% if 'waitlist' in request.endpoint %}bg-primary-50 text-primary-700 border-r-2 border-primary-600{% else %}text-gray-700 hover:bg-gray-50 hover:text-primary-600{% endif %}"
+                   :class="sidebarCollapsed ? 'lg:justify-center lg:px-2' : ''">
+                    <svg class="h-5 w-5 flex-shrink-0" :class="{ 'mr-3': !sidebarCollapsed }" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" 
+                              d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+                    </svg>
+                    <span class="ml-3" :class="sidebarCollapsed ? 'lg:hidden' : ''">Lista de espera</span>
+                </a>
+
+                <a href="{{ url_for('renewal_views.list_renewals') }}"
+                   title="Renovações"
+                   class="group flex items-center px-3 py-2 text-sm font-medium rounded-lg {% if 'renewal' in request.endpoint %}bg-primary-50 text-primary-700 border-r-2 border-primary-600{% else %}text-gray-700 hover:bg-gray-50 hover:text-primary-600{% endif %}"
+                   :class="sidebarCollapsed ? 'lg:justify-center lg:px-2' : ''">
+                    <svg class="h-5 w-5 flex-shrink-0" :class="{ 'mr-3': !sidebarCollapsed }" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" 
+                              d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+                    </svg>
+                    <span class="ml-3" :class="sidebarCollapsed ? 'lg:hidden' : ''">Renovações</span>
+                </a>
+                {% endif %}
+
+                {% if can_manage_students or can_manage_lessons or can_manage_recitals or can_manage_certificates or can_manage_materials or can_view_calendar %}
+                <!-- Divider -->
+                <div class="pt-4 pb-2" :class="sidebarCollapsed ? 'lg:hidden' : ''">
+                    <p class="px-3 text-xs font-semibold text-gray-500 uppercase tracking-wider">
+                        Acadêmico
+                    </p>
+                </div>
+
+                {% if can_manage_students %}
+                <a href="{{ url_for('students_views.list') }}"
+                   title="Alunos"
+                   class="group flex items-center px-3 py-2 text-sm font-medium rounded-lg {% if 'student' in request.endpoint %}bg-primary-50 text-primary-700 border-r-2 border-primary-600{% else %}text-gray-700 hover:bg-gray-50 hover:text-primary-600{% endif %}"
+                   :class="sidebarCollapsed ? 'lg:justify-center lg:px-2' : ''">
+                    <svg class="h-5 w-5 flex-shrink-0" :class="{ 'mr-3': !sidebarCollapsed }" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                              d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z" />
+                    </svg>
+                    <span class="ml-3" :class="sidebarCollapsed ? 'lg:hidden' : ''">Alunos</span>
+                </a>
+                {% endif %}
+
+                {% if can_manage_lessons %}
+                <a href="{{ url_for('lessons_views.list_lessons') }}"
+                   title="Aulas"
+                   class="group flex items-center px-3 py-2 text-sm font-medium rounded-lg {% if 'lesson' in request.endpoint %}bg-primary-50 text-primary-700 border-r-2 border-primary-600{% else %}text-gray-700 hover:bg-gray-50 hover:text-primary-600{% endif %}"
+                   :class="sidebarCollapsed ? 'lg:justify-center lg:px-2' : ''">
+                    <svg class="h-5 w-5 flex-shrink-0" :class="{ 'mr-3': !sidebarCollapsed }" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                              d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.746 0 3.332.477 4.5 1.253v13C19.832 18.477 18.246 18 16.5 18c-1.746 0-3.332.477-4.5 1.253" />
+                    </svg>
+                    <span class="ml-3" :class="sidebarCollapsed ? 'lg:hidden' : ''">Aulas</span>
+                </a>
+                {% endif %}
+
+                {% if can_manage_recitals %}
+                <a href="{{ url_for('recitals_views.list_recitals') }}"
+                   title="Recitais"
+                   class="group flex items-center px-3 py-2 text-sm font-medium rounded-lg {% if 'recital' in request.endpoint %}bg-primary-50 text-primary-700 border-r-2 border-primary-600{% else %}text-gray-700 hover:bg-gray-50 hover:text-primary-600{% endif %}"
+                   :class="sidebarCollapsed ? 'lg:justify-center lg:px-2' : ''">
+                    <svg class="h-5 w-5 flex-shrink-0" :class="{ 'mr-3': !sidebarCollapsed }" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                              d="M9 19V6l12-3v13M9 19c0 1.105-1.343 2-3 2s-3-.895-3-2 1.343-2 3-2 3 .895 3 2zm12-3c0 1.105-1.343 2-3 2s-3-.895-3-2 1.343-2 3-2 3 .895 3 2zM9 10l12-3" />
+                    </svg>
+                    <span class="ml-3" :class="sidebarCollapsed ? 'lg:hidden' : ''">Recitais</span>
+                </a>
+                {% endif %}
+
+                {% if can_manage_certificates %}
+                <a href="{{ url_for('certificates_views.list_certificates') }}"
+                   title="Certificados"
+                   class="group flex items-center px-3 py-2 text-sm font-medium rounded-lg {% if 'certificate' in request.endpoint %}bg-primary-50 text-primary-700 border-r-2 border-primary-600{% else %}text-gray-700 hover:bg-gray-50 hover:text-primary-600{% endif %}"
+                   :class="sidebarCollapsed ? 'lg:justify-center lg:px-2' : ''">
+                    <svg class="h-5 w-5 flex-shrink-0" :class="{ 'mr-3': !sidebarCollapsed }" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                              d="M9 12l2 2 4-4M7.835 4.697a3.42 3.42 0 001.946-.806 3.42 3.42 0 014.438 0 3.42 3.42 0 001.946.806 3.42 3.42 0 013.138 3.138 3.42 3.42 0 00.806 1.946 3.42 3.42 0 010 4.438 3.42 3.42 0 00-.806 1.946 3.42 3.42 0 01-3.138 3.138 3.42 3.42 0 00-1.946.806 3.42 3.42 0 01-4.438 0 3.42 3.42 0 00-1.946-.806 3.42 3.42 0 01-3.138-3.138 3.42 3.42 0 00-.806-1.946 3.42 3.42 0 010-4.438 3.42 3.42 0 00.806-1.946 3.42 3.42 0 013.138-3.138z" />
+                    </svg>
+                    <span class="ml-3" :class="sidebarCollapsed ? 'lg:hidden' : ''">Certificados</span>
+                </a>
+                {% endif %}
+
+                {% if can_manage_materials %}
+                <a href="{{ url_for('materials_views.list_materials') }}"
+                   title="Materiais"
+                   class="group flex items-center px-3 py-2 text-sm font-medium rounded-lg {% if 'material' in request.endpoint %}bg-primary-50 text-primary-700 border-r-2 border-primary-600{% else %}text-gray-700 hover:bg-gray-50 hover:text-primary-600{% endif %}"
+                   :class="sidebarCollapsed ? 'lg:justify-center lg:px-2' : ''">
+                    <svg class="h-5 w-5 flex-shrink-0" :class="{ 'mr-3': !sidebarCollapsed }" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                              d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.746 0 3.332.477 4.5 1.253v13C19.832 18.477 18.246 18 16.5 18c-1.746 0-3.332.477-4.5 1.253" />
+                    </svg>
+                    <span class="ml-3" :class="sidebarCollapsed ? 'lg:hidden' : ''">Materiais</span>
+                </a>
+                {% endif %}
+
+                {% if can_view_calendar %}
+                <a href="{{ url_for('calendar_views.index') }}"
+                   title="Calendário"
+                   class="group flex items-center px-3 py-2 text-sm font-medium rounded-lg {% if 'calendar' in request.endpoint %}bg-primary-50 text-primary-700 border-r-2 border-primary-600{% else %}text-gray-700 hover:bg-gray-50 hover:text-primary-600{% endif %}"
+                   :class="sidebarCollapsed ? 'lg:justify-center lg:px-2' : ''">
+                    <svg class="h-5 w-5 flex-shrink-0" :class="{ 'mr-3': !sidebarCollapsed }" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                              d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
+                    </svg>
+                    <span class="ml-3" :class="sidebarCollapsed ? 'lg:hidden' : ''">Calendário</span>
+                </a>
+                {% endif %}
+                {% endif %}
+
+                {% if can_manage_portal %}
+                <div class="pt-4 pb-2" :class="sidebarCollapsed ? 'lg:hidden' : ''">
+                    <p class="px-3 text-xs font-semibold text-gray-500 uppercase tracking-wider">
+                        Portal Público
+                    </p>
+                </div>
+
+                <a href="{{ url_for('portal_management.portal') }}"
+                   title="Configurações do portal"
+                   class="group flex items-center px-3 py-2 text-sm font-medium rounded-lg {% if request.endpoint == 'portal_management.portal' %}bg-primary-50 text-primary-700 border-r-2 border-primary-600{% else %}text-gray-700 hover:bg-gray-50 hover:text-primary-600{% endif %}"
+                   :class="sidebarCollapsed ? 'lg:justify-center lg:px-2' : ''">
+                    <svg class="h-5 w-5 flex-shrink-0" :class="{ 'mr-3': !sidebarCollapsed }" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                              d="M3 7h18M3 12h18M3 17h18" />
+                    </svg>
+                    <span class="ml-3" :class="sidebarCollapsed ? 'lg:hidden' : ''">Configurações</span>
+                </a>
+
+                <a href="{{ url_for('portal_management.manage_banners') }}"
+                   title="Banners"
+                   class="group flex items-center px-3 py-2 text-sm font-medium rounded-lg {% if request.endpoint == 'portal_management.manage_banners' %}bg-primary-50 text-primary-700 border-r-2 border-primary-600{% else %}text-gray-700 hover:bg-gray-50 hover:text-primary-600{% endif %}"
+                   :class="sidebarCollapsed ? 'lg:justify-center lg:px-2' : ''">
+                    <svg class="h-5 w-5 flex-shrink-0" :class="{ 'mr-3': !sidebarCollapsed }" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                              d="M4 6h16M4 10h16M4 14h16M4 18h16" />
+                    </svg>
+                    <span class="ml-3" :class="sidebarCollapsed ? 'lg:hidden' : ''">Banners</span>
+                </a>
+
+                <a href="{{ url_for('portal_management.manage_highlights') }}"
+                   title="Destaques"
+                   class="group flex items-center px-3 py-2 text-sm font-medium rounded-lg {% if request.endpoint == 'portal_management.manage_highlights' %}bg-primary-50 text-primary-700 border-r-2 border-primary-600{% else %}text-gray-700 hover:bg-gray-50 hover:text-primary-600{% endif %}"
+                   :class="sidebarCollapsed ? 'lg:justify-center lg:px-2' : ''">
+                    <svg class="h-5 w-5 flex-shrink-0" :class="{ 'mr-3': !sidebarCollapsed }" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                              d="M12 8c1.104 0 2-.672 2-1.5S13.104 5 12 5s-2 .672-2 1.5S10.896 8 12 8zm0 4c1.104 0 2-.672 2-1.5S13.104 9 12 9s-2 .672-2 1.5S10.896 12 12 12zm0 4c1.104 0 2-.672 2-1.5S13.104 13 12 13s-2 .672-2 1.5S10.896 16 12 16z" />
+                    </svg>
+                    <span class="ml-3" :class="sidebarCollapsed ? 'lg:hidden' : ''">Destaques</span>
+                </a>
+
+                <a href="{{ url_for('portal_management.manage_testimonials') }}"
+                   title="Depoimentos"
+                   class="group flex items-center px-3 py-2 text-sm font-medium rounded-lg {% if request.endpoint == 'portal_management.manage_testimonials' %}bg-primary-50 text-primary-700 border-r-2 border-primary-600{% else %}text-gray-700 hover:bg-gray-50 hover:text-primary-600{% endif %}"
+                   :class="sidebarCollapsed ? 'lg:justify-center lg:px-2' : ''">
+                    <svg class="h-5 w-5 flex-shrink-0" :class="{ 'mr-3': !sidebarCollapsed }" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                              d="M7 8h10M7 12h5M5 21l1.5-4.5C6.724 16.842 6 15.475 6 14c0-2.761 2.686-5 6-5s6 2.239 6 5-2.686 5-6 5c-.694 0-1.362-.089-1.987-.255L9 21l-4 0z" />
+                    </svg>
+                    <span class="ml-3" :class="sidebarCollapsed ? 'lg:hidden' : ''">Depoimentos</span>
+                </a>
+
+                <a href="{{ url_for('portal_management.analytics') }}"
+                   title="Analytics"
+                   class="group flex items-center px-3 py-2 text-sm font-medium rounded-lg {% if request.endpoint == 'portal_management.analytics' %}bg-primary-50 text-primary-700 border-r-2 border-primary-600{% else %}text-gray-700 hover:bg-gray-50 hover:text-primary-600{% endif %}"
+                   :class="sidebarCollapsed ? 'lg:justify-center lg:px-2' : ''">
+                    <svg class="h-5 w-5 flex-shrink-0" :class="{ 'mr-3': !sidebarCollapsed }" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                              d="M11 19V9m4 10V5m4 14V3M7 19v-6m-4 6v-2" />
+                    </svg>
+                    <span class="ml-3" :class="sidebarCollapsed ? 'lg:hidden' : ''">Analytics</span>
+                </a>
+                {% endif %}
+
+                <div class="pt-4 pb-2" :class="sidebarCollapsed ? 'lg:hidden' : ''">
+                    <p class="px-3 text-xs font-semibold text-gray-500 uppercase tracking-wider">
+                        Relatórios
+                    </p>
+                </div>
+
+                {% if can_view_reports %}
+                <a href="{{ url_for('reports_views.index') }}"
+                   title="Relatórios"
+                   class="group flex items-center px-3 py-2 text-sm font-medium rounded-lg {% if 'reports' in request.endpoint and 'financial' not in request.endpoint %}bg-primary-50 text-primary-700 border-r-2 border-primary-600{% else %}text-gray-700 hover:bg-gray-50 hover:text-primary-600{% endif %}"
+                   :class="sidebarCollapsed ? 'lg:justify-center lg:px-2' : ''">
+                    <svg class="h-5 w-5 flex-shrink-0" :class="{ 'mr-3': !sidebarCollapsed }" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                              d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />
+                    </svg>
+                    <span class="ml-3" :class="sidebarCollapsed ? 'lg:hidden' : ''">Relatórios</span>
+                </a>
+                {% endif %}
+ 
+            {% endif %}
+        </nav>
+    </aside>
+</div>

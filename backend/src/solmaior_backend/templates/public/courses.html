@@ -1,0 +1,221 @@
+{% extends "public/base.html" %}
+
+{% block title %}Cursos de Música - Sol Maior{% endblock %}
+
+{% block content %}
+<!-- Page Header -->
+<section class="bg-primary-600 text-white py-16">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div class="text-center">
+            <h1 class="text-4xl font-bold mb-4">Nossos Cursos</h1>
+            <p class="text-xl text-blue-100">Descubra o instrumento dos seus sonhos e comece sua jornada musical</p>
+        </div>
+    </div>
+</section>
+
+<!-- Filters and Search -->
+<section class="py-8 bg-white border-b">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div class="flex flex-col md:flex-row gap-4 items-center justify-between">
+            <!-- Search -->
+            <div class="flex-1 max-w-md">
+                <form method="GET" class="flex">
+                    <input type="text"
+                           name="search"
+                           value="{{ filters.search or '' }}"
+                           placeholder="Buscar cursos..."
+                           class="flex-1 px-4 py-2 border border-gray-300 rounded-l-md focus:outline-none focus:ring-2 focus:ring-primary-500">
+                    <button type="submit" class="px-4 py-2 bg-primary-600 text-white rounded-r-md hover:bg-primary-700">
+                        <i class="fas fa-search"></i>
+                    </button>
+                </form>
+            </div>
+
+            <!-- Filters -->
+            <div class="flex gap-4">
+                <select name="instrument" onchange="this.form.submit()" form="filterForm" class="px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-primary-500">
+                    <option value="">Todos os Instrumentos</option>
+                    {% for instrument in filters.available_instruments %}
+                        <option value="{{ instrument }}" {% if filters.instrument == instrument %}selected{% endif %}>
+                            {{ instrument|title }}
+                        </option>
+                    {% endfor %}
+                </select>
+
+                <select name="level" onchange="this.form.submit()" form="filterForm" class="px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-primary-500">
+                    <option value="">Todos os Níveis</option>
+                    {% for level in filters.available_levels %}
+                        <option value="{{ level }}" {% if filters.level == level %}selected{% endif %}>
+                            {{ level|title }}
+                        </option>
+                    {% endfor %}
+                </select>
+            </div>
+        </div>
+
+        <form id="filterForm" method="GET" class="hidden">
+            <input type="hidden" name="search" value="{{ filters.search or '' }}">
+        </form>
+    </div>
+</section>
+
+<!-- Courses Grid -->
+<section class="py-16 bg-gray-50">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        {% if courses %}
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
+                {% for course in courses %}
+                <div class="bg-white rounded-lg shadow-md overflow-hidden hover:shadow-lg transition-shadow fade-in-on-scroll">
+                    <div class="h-48 bg-gradient-to-r from-primary-400 to-primary-600 flex items-center justify-center">
+                        <span class="text-5xl">
+                            {% if course.instrument.lower() == 'violao' %}🎸
+                            {% elif course.instrument.lower() == 'piano' %}🎹
+                            {% elif course.instrument.lower() == 'guitarra' %}🎸
+                            {% elif course.instrument.lower() == 'canto' %}🎤
+                            {% elif course.instrument.lower() == 'bateria' %}🥁
+                            {% else %}🎵{% endif %}
+                        </span>
+                    </div>
+                    <div class="p-6">
+                        <div class="flex items-center justify-between mb-2">
+                            <span class="px-2 py-1 bg-primary-100 text-primary-800 text-xs font-medium rounded-full">
+                                {{ course.level|title }}
+                            </span>
+                            <span class="text-sm text-gray-500">{{ course.instrument|title }}</span>
+                        </div>
+
+                        <h3 class="text-xl font-semibold text-gray-900 mb-2">{{ course.name }}</h3>
+
+                        {% if course.description %}
+                            <p class="text-gray-600 mb-4 line-clamp-3">{{ course.description }}</p>
+                        {% endif %}
+
+                        <div class="space-y-2 mb-4">
+                            <div class="flex items-center text-sm text-gray-600">
+                                <i class="fas fa-clock mr-2"></i>
+                                {{ course.lesson_duration }} minutos por aula
+                            </div>
+                            <div class="flex items-center text-sm text-gray-600">
+                                <i class="fas fa-calendar mr-2"></i>
+                                {{ course.lessons_per_week }} aula{{ 's' if course.lessons_per_week > 1 else '' }} por semana
+                            </div>
+                            {% if course.min_age %}
+                                <div class="flex items-center text-sm text-gray-600">
+                                    <i class="fas fa-user mr-2"></i>
+                                    A partir de {{ course.min_age }} ano{{ 's' if course.min_age > 1 else '' }}
+                                </div>
+                            {% endif %}
+                        </div>
+
+                        <div class="flex items-center justify-between">
+                            <div>
+                                <span class="text-2xl font-bold text-primary-600">R$ {{ course.monthly_price }}</span>
+                                <span class="text-sm text-gray-500">/mês</span>
+                            </div>
+                            <a href="#trial-lesson" class="inline-flex items-center px-4 py-2 bg-primary-600 text-white text-sm font-medium rounded-md hover:bg-primary-700 transition-colors">
+                                <i class="fas fa-calendar-check mr-2"></i>
+                                Agendar
+                            </a>
+                        </div>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+
+            <!-- Pagination -->
+            {% if pagination.pages > 1 %}
+            <div class="mt-12 flex justify-center">
+                <nav class="flex items-center space-x-2">
+                    {% if pagination.page > 1 %}
+                        <a href="{{ url_for('public.courses', page=pagination.page-1, **filters) }}"
+                           class="px-3 py-2 text-sm font-medium text-gray-500 bg-white border border-gray-300 rounded-md hover:bg-gray-50">
+                            <i class="fas fa-chevron-left mr-1"></i>
+                            Anterior
+                        </a>
+                    {% endif %}
+
+                    {% for page_num in range(max(1, pagination.page-2), min(pagination.pages+1, pagination.page+3)) %}
+                        <a href="{{ url_for('public.courses', page=page_num, **filters) }}"
+                           class="px-3 py-2 text-sm font-medium rounded-md {{ 'bg-primary-600 text-white' if page_num == pagination.page else 'text-gray-500 bg-white border border-gray-300 hover:bg-gray-50' }}">
+                            {{ page_num }}
+                        </a>
+                    {% endfor %}
+
+                    {% if pagination.page < pagination.pages %}
+                        <a href="{{ url_for('public.courses', page=pagination.page+1, **filters) }}"
+                           class="px-3 py-2 text-sm font-medium text-gray-500 bg-white border border-gray-300 rounded-md hover:bg-gray-50">
+                            Próximo
+                            <i class="fas fa-chevron-right ml-1"></i>
+                        </a>
+                    {% endif %}
+                </nav>
+            </div>
+            {% endif %}
+        {% else %}
+            <div class="text-center py-16">
+                <i class="fas fa-music text-6xl text-gray-300 mb-4"></i>
+                <h3 class="text-xl font-semibold text-gray-900 mb-2">Nenhum curso encontrado</h3>
+                <p class="text-gray-600 mb-6">Tente ajustar os filtros de busca ou entre em contato conosco.</p>
+                <a href="{{ url_for('public.courses') }}" class="inline-flex items-center px-4 py-2 bg-primary-600 text-white font-medium rounded-md hover:bg-primary-700">
+                    <i class="fas fa-times mr-2"></i>
+                    Limpar Filtros
+                </a>
+            </div>
+        {% endif %}
+    </div>
+</section>
+
+<!-- Trial Lesson CTA -->
+<section id="trial-lesson" class="py-16 bg-primary-600">
+    <div class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
+        <h2 class="text-3xl font-bold text-white mb-4">Interessado em algum curso?</h2>
+        <p class="text-xl text-blue-100 mb-8">
+            Agende uma aula experimental gratuita e conheça nosso método de ensino.
+        </p>
+
+        <form action="{{ url_for('public.trial_lesson') }}" method="POST" class="bg-white p-8 rounded-lg shadow-lg">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <div>
+                    <label for="name" class="block text-sm font-medium text-gray-700 mb-2">Nome Completo</label>
+                    <input type="text" id="name" name="name" required
+                           class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-primary-500">
+                </div>
+                <div>
+                    <label for="email" class="block text-sm font-medium text-gray-700 mb-2">Email</label>
+                    <input type="email" id="email" name="email" required
+                           class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-primary-500">
+                </div>
+                <div>
+                    <label for="phone" class="block text-sm font-medium text-gray-700 mb-2">Telefone</label>
+                    <input type="tel" id="phone" name="phone" required
+                           class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-primary-500">
+                </div>
+                <div>
+                    <label for="instrument" class="block text-sm font-medium text-gray-700 mb-2">Instrumento de Interesse</label>
+                    <select id="instrument" name="instrument" required
+                            class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-primary-500">
+                        <option value="">Selecione...</option>
+                        <option value="violao">Violão</option>
+                        <option value="guitarra">Guitarra</option>
+                        <option value="piano">Piano</option>
+                        <option value="canto">Canto</option>
+                        <option value="bateria">Bateria</option>
+                        <option value="outros">Outros</option>
+                    </select>
+                </div>
+            </div>
+            <div class="mt-6">
+                <label for="message" class="block text-sm font-medium text-gray-700 mb-2">Mensagem (opcional)</label>
+                <textarea id="message" name="message" rows="3"
+                          class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-primary-500"
+                          placeholder="Conte-nos um pouco sobre sua experiência musical..."></textarea>
+            </div>
+            <button type="submit" class="mt-6 w-full bg-primary-600 text-white py-3 px-6 rounded-md hover:bg-primary-700 transition-colors font-semibold">
+                <i class="fas fa-calendar-check mr-2"></i>
+                Agendar Aula Experimental
+            </button>
+        </form>
+    </div>
+</section>
+{% endblock %}

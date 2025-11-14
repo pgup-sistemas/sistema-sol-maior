@@ -1,0 +1,158 @@
+{% extends "base.html" %}
+
+{% block title %}Gerenciar Portal • Sol Maior{% endblock %}
+
+{% block page_title %}Gerenciar Portal Público{% endblock %}
+
+{% block content %}
+<div class="space-y-8">
+    <!-- Stats Cards -->
+    <div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <div class="rounded-2xl border border-gray-200 bg-white p-5 shadow-sm">
+            <p class="text-sm font-medium text-gray-500">Aulas Experimentais</p>
+            <p class="mt-3 text-3xl font-semibold text-gray-900">{{ stats.trial_lesson_requests }}</p>
+            <p class="mt-2 text-xs text-gray-500">Solicitações pendentes</p>
+        </div>
+
+        <div class="rounded-2xl border border-gray-200 bg-white p-5 shadow-sm">
+            <p class="text-sm font-medium text-gray-500">Contatos</p>
+            <p class="mt-3 text-3xl font-semibold text-gray-900">{{ stats.contact_requests }}</p>
+            <p class="mt-2 text-xs text-gray-500">Mensagens recebidas</p>
+        </div>
+
+        <div class="rounded-2xl border border-gray-200 bg-white p-5 shadow-sm">
+            <p class="text-sm font-medium text-gray-500">Total de Leads</p>
+            <p class="mt-3 text-3xl font-semibold text-gray-900">{{ stats.total_requests }}</p>
+            <p class="mt-2 text-xs text-gray-500">Interações no portal</p>
+        </div>
+
+        <div class="rounded-2xl border border-gray-200 bg-white p-5 shadow-sm">
+            <p class="text-sm font-medium text-gray-500">Taxa de Conversão</p>
+            <p class="mt-3 text-3xl font-semibold text-gray-900">0%</p>
+            <p class="mt-2 text-xs text-gray-500">Leads → Matrículas</p>
+        </div>
+    </div>
+
+    <!-- Portal Settings -->
+    <div class="bg-white shadow rounded-lg">
+        <div class="px-6 py-4 border-b border-gray-200">
+            <h2 class="text-lg font-semibold text-gray-900">Configurações do Portal</h2>
+            <p class="text-sm text-gray-600">Personalize o conteúdo exibido no portal público</p>
+        </div>
+
+        <form action="{{ url_for('portal_management.portal') }}" method="POST" class="p-6 space-y-6">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
+
+            <!-- Hero Section -->
+            <div class="space-y-4">
+                <h3 class="text-md font-medium text-gray-900">Seção Hero</h3>
+
+                <div>
+                    <label for="hero_title" class="block text-sm font-medium text-gray-700">Título Principal</label>
+                    <input type="text" id="hero_title" name="hero_title" value="{{ settings.hero_title }}"
+                           class="mt-1 block w-full border-gray-300 rounded-md shadow-sm focus:ring-primary-500 focus:border-primary-500 sm:text-sm">
+                </div>
+
+                <div>
+                    <label for="hero_subtitle" class="block text-sm font-medium text-gray-700">Subtítulo</label>
+                    <textarea id="hero_subtitle" name="hero_subtitle" rows="3"
+                              class="mt-1 block w-full border-gray-300 rounded-md shadow-sm focus:ring-primary-500 focus:border-primary-500 sm:text-sm">{{ settings.hero_subtitle }}</textarea>
+                </div>
+
+                <div>
+                    <label for="hero_cta_text" class="block text-sm font-medium text-gray-700">Texto do Botão CTA</label>
+                    <input type="text" id="hero_cta_text" name="hero_cta_text" value="{{ settings.hero_cta_text }}"
+                           class="mt-1 block w-full border-gray-300 rounded-md shadow-sm focus:ring-primary-500 focus:border-primary-500 sm:text-sm">
+                </div>
+            </div>
+
+            <!-- About Section -->
+            <div class="space-y-4">
+                <h3 class="text-md font-medium text-gray-900">Seção Sobre</h3>
+
+                <div>
+                    <label for="about_content" class="block text-sm font-medium text-gray-700">Conteúdo Sobre</label>
+                    <textarea id="about_content" name="about_content" rows="6"
+                              class="mt-1 block w-full border-gray-300 rounded-md shadow-sm focus:ring-primary-500 focus:border-primary-500 sm:text-sm">{{ settings.about_content or '' }}</textarea>
+                </div>
+            </div>
+
+            <!-- Contact Info -->
+            <div class="space-y-4">
+                <h3 class="text-md font-medium text-gray-900">Informações de Contato</h3>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div>
+                        <label for="contact_email" class="block text-sm font-medium text-gray-700">Email</label>
+                        <input type="email" id="contact_email" name="contact_email" value="{{ settings.contact_email }}"
+                               class="mt-1 block w-full border-gray-300 rounded-md shadow-sm focus:ring-primary-500 focus:border-primary-500 sm:text-sm">
+                    </div>
+
+                    <div>
+                        <label for="contact_phone" class="block text-sm font-medium text-gray-700">Telefone</label>
+                        <input type="tel" id="contact_phone" name="contact_phone" value="{{ settings.contact_phone }}"
+                               class="mt-1 block w-full border-gray-300 rounded-md shadow-sm focus:ring-primary-500 focus:border-primary-500 sm:text-sm">
+                    </div>
+                </div>
+            </div>
+
+            <!-- Submit -->
+            <div class="flex justify-end">
+                <button type="submit" class="inline-flex items-center px-4 py-2 border border-transparent text-sm font-medium rounded-md text-white bg-primary-600 hover:bg-primary-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary-500">
+                    <i class="fas fa-save mr-2"></i>
+                    Salvar Configurações
+                </button>
+            </div>
+        </form>
+    </div>
+
+    <!-- Quick Actions -->
+    <div class="bg-white shadow rounded-lg">
+        <div class="px-6 py-4 border-b border-gray-200">
+            <h2 class="text-lg font-semibold text-gray-900">Ações Rápidas</h2>
+            <p class="text-sm text-gray-600">Gerencie leads e conteúdos do portal</p>
+        </div>
+
+        <div class="p-6">
+            <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4">
+                <a href="{{ url_for('portal_management.manage_banners') }}" class="inline-flex items-center justify-center px-4 py-3 border border-gray-300 rounded-md shadow-sm text-sm font-medium text-gray-700 bg-white hover:bg-gray-50">
+                    <i class="fas fa-bullhorn mr-2 text-primary-600"></i>
+                    Banners
+                </a>
+
+                <a href="{{ url_for('portal_management.manage_highlights') }}" class="inline-flex items-center justify-center px-4 py-3 border border-gray-300 rounded-md shadow-sm text-sm font-medium text-gray-700 bg-white hover:bg-gray-50">
+                    <i class="fas fa-music mr-2 text-primary-600"></i>
+                    Destaques de Cursos
+                </a>
+
+                <a href="{{ url_for('portal_management.manage_testimonials') }}" class="inline-flex items-center justify-center px-4 py-3 border border-gray-300 rounded-md shadow-sm text-sm font-medium text-gray-700 bg-white hover:bg-gray-50">
+                    <i class="fas fa-star mr-2 text-yellow-500"></i>
+                    Depoimentos
+                </a>
+
+                <a href="{{ url_for('portal_management.leads') }}" class="inline-flex items-center justify-center px-4 py-3 border border-gray-300 rounded-md shadow-sm text-sm font-medium text-gray-700 bg-white hover:bg-gray-50">
+                    <i class="fas fa-user-plus mr-2 text-primary-600"></i>
+                    Leads do Portal
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <!-- Preview Link -->
+    <div class="bg-blue-50 border border-blue-200 rounded-lg p-4">
+        <div class="flex items-center">
+            <i class="fas fa-eye text-blue-600 mr-3"></i>
+            <div>
+                <h3 class="text-sm font-medium text-blue-900">Visualizar Portal</h3>
+                <p class="text-sm text-blue-700">Veja como o portal público está aparecendo para os visitantes</p>
+            </div>
+            <div class="ml-auto">
+                <a href="{{ url_for('public_views.index') }}" target="_blank" class="inline-flex items-center px-3 py-2 border border-transparent text-sm font-medium rounded-md text-blue-700 bg-blue-100 hover:bg-blue-200">
+                    <i class="fas fa-external-link-alt mr-2"></i>
+                    Abrir Portal
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,285 @@
+{% extends "base.html" %}
+
+{% block title %}Detalhes da Aula • Sol Maior{% endblock %}
+
+{% block page_title %}Detalhes da Aula{% endblock %}
+
+{% block page_header %}
+<div class="flex items-center justify-between">
+    <div class="flex items-center space-x-4">
+        <a href="{{ url_for('lessons_views.list_lessons') }}"
+           class="inline-flex items-center text-gray-600 hover:text-gray-900">
+            <svg class="-ml-1 mr-2 h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7" />
+            </svg>
+            Voltar para Aulas
+        </a>
+        <h1 class="text-2xl font-semibold text-gray-900">Aula #{{ lesson.id }}</h1>
+    </div>
+    <div class="flex items-center space-x-3">
+        {% if lesson.status == 'scheduled' %}
+        <form method="POST" action="{{ url_for('lessons_views.mark_attendance', lesson_id=lesson.id) }}" class="inline">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
+            <button type="submit" class="inline-flex items-center px-4 py-2 border border-transparent text-sm font-medium rounded-md text-white bg-green-600 hover:bg-green-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-green-500">
+                <svg class="-ml-1 mr-2 h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+                </svg>
+                Marcar Presença
+            </button>
+        </form>
+        {% endif %}
+        <button type="button"
+                @click="$dispatch('open-edit-lesson-modal')"
+                class="inline-flex items-center px-4 py-2 border border-gray-300 text-sm font-medium rounded-md text-gray-700 bg-white hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary-500">
+            <svg class="-ml-1 mr-2 h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
+            </svg>
+            Editar
+        </button>
+    </div>
+</div>
+{% endblock %}
+
+{% block content %}
+<div class="space-y-6">
+    <!-- Lesson Status Banner -->
+    <div class="bg-white shadow rounded-lg">
+        <div class="px-4 py-5 sm:p-6">
+            <div class="flex items-center justify-between">
+                <div class="flex items-center space-x-4">
+                    <span class="inline-flex rounded-full px-3 py-1 text-sm font-semibold
+                        {% if lesson.status == 'completed' %}bg-green-100 text-green-800
+                        {% elif lesson.status == 'scheduled' %}bg-blue-100 text-blue-800
+                        {% elif lesson.status == 'cancelled' %}bg-red-100 text-red-800
+                        {% elif lesson.status == 'no_show' %}bg-orange-100 text-orange-800
+                        {% else %}bg-gray-100 text-gray-800{% endif %}">
+                        {% if lesson.status == 'completed' %}Concluída
+                        {% elif lesson.status == 'scheduled' %}Agendada
+                        {% elif lesson.status == 'cancelled' %}Cancelada
+                        {% elif lesson.status == 'no_show' %}Faltou
+                        {% else %}{{ lesson.status|title }}{% endif %}
+                    </span>
+                    <div class="text-sm text-gray-500">
+                        Criada em {{ lesson.created_at.strftime('%d/%m/%Y %H:%M') }}
+                    </div>
+                </div>
+                {% if lesson.status == 'scheduled' and lesson.start_time < current_time %}
+                <div class="text-sm text-red-600 font-medium">
+                    Aula em andamento
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <!-- Main Content Grid -->
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <!-- Lesson Details -->
+        <div class="lg:col-span-2 space-y-6">
+            <!-- Basic Information -->
+            <div class="bg-white shadow rounded-lg">
+                <div class="px-4 py-5 sm:p-6">
+                    <h3 class="text-lg font-medium text-gray-900 mb-4">Informações da Aula</h3>
+                    <dl class="grid grid-cols-1 gap-x-4 gap-y-6 sm:grid-cols-2">
+                        <div>
+                            <dt class="text-sm font-medium text-gray-500">Data e Horário</dt>
+                            <dd class="mt-1 text-sm text-gray-900">
+                                <div>{{ lesson.start_time.strftime('%d/%m/%Y') }}</div>
+                                <div class="text-gray-500">{{ lesson.start_time.strftime('%H:%M') }} - {{ lesson.end_time.strftime('%H:%M') }}</div>
+                            </dd>
+                        </div>
+                        <div>
+                            <dt class="text-sm font-medium text-gray-500">Duração</dt>
+                            <dd class="mt-1 text-sm text-gray-900">
+                                {{ ((lesson.end_time - lesson.start_time).seconds // 60) }} minutos
+                            </dd>
+                        </div>
+                        <div>
+                            <dt class="text-sm font-medium text-gray-500">Instrumento</dt>
+                            <dd class="mt-1 text-sm text-gray-900">{{ lesson.instrument or 'N/A' }}</dd>
+                        </div>
+                        <div>
+                            <dt class="text-sm font-medium text-gray-500">Tipo de Aula</dt>
+                            <dd class="mt-1 text-sm text-gray-900">{{ lesson.lesson_type or 'Regular' }}</dd>
+                        </div>
+                    </dl>
+                </div>
+            </div>
+
+            <!-- Student Information -->
+            <div class="bg-white shadow rounded-lg">
+                <div class="px-4 py-5 sm:p-6">
+                    <h3 class="text-lg font-medium text-gray-900 mb-4">Aluno</h3>
+                    <div class="flex items-center">
+                        <div class="flex-shrink-0 h-12 w-12">
+                            <div class="h-12 w-12 rounded-full bg-gray-200 flex items-center justify-center">
+                                <span class="text-lg font-medium text-gray-700">
+                                    {{ lesson.student_name[0]|upper }}
+                                </span>
+                            </div>
+                        </div>
+                        <div class="ml-4">
+                            <div class="text-lg font-medium text-gray-900">
+                                <a href="{{ url_for('students_views.student_detail', student_id=lesson.student_id) }}"
+                                   class="text-primary-600 hover:text-primary-900">
+                                    {{ lesson.student_name }}
+                                </a>
+                            </div>
+                            <div class="text-sm text-gray-500">{{ lesson.student_email }}</div>
+                            <div class="text-sm text-gray-500">{{ lesson.student_phone or 'Telefone não informado' }}</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Teacher Information -->
+            {% if lesson.teacher_name %}
+            <div class="bg-white shadow rounded-lg">
+                <div class="px-4 py-5 sm:p-6">
+                    <h3 class="text-lg font-medium text-gray-900 mb-4">Professor</h3>
+                    <div class="flex items-center">
+                        <div class="flex-shrink-0 h-12 w-12">
+                            <div class="h-12 w-12 rounded-full bg-gray-200 flex items-center justify-center">
+                                <span class="text-lg font-medium text-gray-700">
+                                    {{ lesson.teacher_name[0]|upper }}
+                                </span>
+                            </div>
+                        </div>
+                        <div class="ml-4">
+                            <div class="text-lg font-medium text-gray-900">{{ lesson.teacher_name }}</div>
+                            <div class="text-sm text-gray-500">{{ lesson.teacher_email or 'Email não informado' }}</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            {% endif %}
+
+            <!-- Lesson Notes -->
+            {% if lesson.notes %}
+            <div class="bg-white shadow rounded-lg">
+                <div class="px-4 py-5 sm:p-6">
+                    <h3 class="text-lg font-medium text-gray-900 mb-4">Observações</h3>
+                    <div class="prose prose-sm max-w-none">
+                        <p class="text-gray-700 whitespace-pre-line">{{ lesson.notes }}</p>
+                    </div>
+                </div>
+            </div>
+            {% endif %}
+
+            <!-- Lesson Materials -->
+            {% if lesson.materials %}
+            <div class="bg-white shadow rounded-lg">
+                <div class="px-4 py-5 sm:p-6">
+                    <h3 class="text-lg font-medium text-gray-900 mb-4">Materiais</h3>
+                    <div class="space-y-2">
+                        {% for material in lesson.materials %}
+                        <div class="flex items-center justify-between p-3 bg-gray-50 rounded-md">
+                            <div class="flex items-center">
+                                <svg class="h-5 w-5 text-gray-400 mr-3" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+                                </svg>
+                                <div>
+                                    <div class="text-sm font-medium text-gray-900">{{ material.title }}</div>
+                                    <div class="text-sm text-gray-500">{{ material.type }}</div>
+                                </div>
+                            </div>
+                            <a href="{{ url_for('files_views.download_file', file_id=material.id) }}"
+                               class="text-primary-600 hover:text-primary-900 text-sm">
+                                Download
+                            </a>
+                        </div>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+            {% endif %}
+        </div>
+
+        <!-- Sidebar -->
+        <div class="space-y-6">
+            <!-- Quick Actions -->
+            <div class="bg-white shadow rounded-lg">
+                <div class="px-4 py-5 sm:p-6">
+                    <h3 class="text-lg font-medium text-gray-900 mb-4">Ações Rápidas</h3>
+                    <div class="space-y-3">
+                        {% if lesson.status == 'scheduled' %}
+                        <form method="POST" action="{{ url_for('lessons_views.cancel_lesson', lesson_id=lesson.id) }}" class="inline-block w-full">
+                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
+                            <button type="submit"
+                                    onclick="return confirm('Tem certeza que deseja cancelar esta aula?')"
+                                    class="w-full inline-flex justify-center items-center px-4 py-2 border border-transparent text-sm font-medium rounded-md text-white bg-red-600 hover:bg-red-700">
+                                Cancelar Aula
+                            </button>
+                        </form>
+                        {% endif %}
+
+                        <button type="button"
+                                @click="$dispatch('open-reschedule-modal')"
+                                class="w-full inline-flex justify-center items-center px-4 py-2 border border-gray-300 text-sm font-medium rounded-md text-gray-700 bg-white hover:bg-gray-50">
+                            Reagendar
+                        </button>
+
+                        <a href="{{ url_for('communications_views.send_message') }}?recipient={{ lesson.student_id }}&lesson={{ lesson.id }}"
+                           class="w-full inline-flex justify-center items-center px-4 py-2 border border-gray-300 text-sm font-medium rounded-md text-gray-700 bg-white hover:bg-gray-50">
+                            Enviar Mensagem
+                        </a>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Attendance History -->
+            {% if lesson.attendance_records %}
+            <div class="bg-white shadow rounded-lg">
+                <div class="px-4 py-5 sm:p-6">
+                    <h3 class="text-lg font-medium text-gray-900 mb-4">Histórico de Presença</h3>
+                    <div class="space-y-3">
+                        {% for record in lesson.attendance_records %}
+                        <div class="flex items-center justify-between">
+                            <div class="text-sm">
+                                <div class="font-medium text-gray-900">{{ record.date.strftime('%d/%m/%Y') }}</div>
+                                <div class="text-gray-500">{{ record.status }}</div>
+                            </div>
+                            <span class="inline-flex rounded-full px-2 py-1 text-xs font-semibold
+                                {% if record.status == 'present' %}bg-green-100 text-green-800
+                                {% elif record.status == 'absent' %}bg-red-100 text-red-800
+                                {% else %}bg-gray-100 text-gray-800{% endif %}">
+                                {{ record.status|title }}
+                            </span>
+                        </div>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+            {% endif %}
+
+            <!-- Related Lessons -->
+            {% if related_lessons %}
+            <div class="bg-white shadow rounded-lg">
+                <div class="px-4 py-5 sm:p-6">
+                    <h3 class="text-lg font-medium text-gray-900 mb-4">Aulas Relacionadas</h3>
+                    <div class="space-y-3">
+                        {% for related in related_lessons %}
+                        <a href="{{ url_for('lessons_views.lesson_details', lesson_id=related.id) }}"
+                           class="block p-3 bg-gray-50 rounded-md hover:bg-gray-100 transition-colors">
+                            <div class="text-sm font-medium text-gray-900">{{ related.start_time.strftime('%d/%m/%Y %H:%M') }}</div>
+                            <div class="text-sm text-gray-500">{{ related.status|title }}</div>
+                        </a>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+<!-- Edit Lesson Modal Placeholder -->
+<div x-data="{ open: false }" x-show="open" x-transition @open-edit-lesson-modal.window="open = true" @close-edit-lesson-modal.window="open = false">
+    <!-- Modal will be implemented -->
+</div>
+
+<!-- Reschedule Modal Placeholder -->
+<div x-data="{ open: false }" x-show="open" x-transition @open-reschedule-modal.window="open = true" @close-reschedule-modal.window="open = false">
+    <!-- Modal will be implemented -->
+</div>
+{% endblock %}

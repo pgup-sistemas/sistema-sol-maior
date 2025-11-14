@@ -1,0 +1,32 @@
+{
+  "name": "solmaior-site",
+  "version": "1.0.0",
+  "description": "Site estático da SolMaior - Escola de Música",
+  "scripts": {
+    "dev": "mkdocs serve",
+    "build": "mkdocs build",
+    "deploy": "mkdocs gh-deploy",
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "keywords": [
+    "escola",
+    "música",
+    "cursos",
+    "aulas",
+    "violão",
+    "piano",
+    "violino"
+  ],
+  "author": "Equipe SolMaior",
+  "license": "MIT",
+  "devDependencies": {
+    "mkdocs": "^1.5.3",
+    "mkdocs-material": "^9.5.3",
+    "mkdocs-minify-plugin": "^0.7.2",
+    "mkdocs-git-revision-date-localized-plugin": "^1.2.5"
+  },
+  "dependencies": {
+    "aos": "^2.3.4",
+    "vanilla-lazyload": "^17.8.0"
+  }
+}

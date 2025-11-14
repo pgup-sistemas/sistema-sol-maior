@@ -1,0 +1,531 @@
+{% extends "base.html" %}
+
+{% block title %}Participantes do Recital • Sol Maior{% endblock %}
+
+{% block page_title %}Gerenciar Participantes{% endblock %}
+
+{% block page_header %}
+<div class="flex items-center justify-between">
+    <div class="flex items-center space-x-4">
+        <a href="{{ url_for('recitals_views.list_recitals') }}"
+           class="inline-flex items-center text-gray-600 hover:text-gray-900">
+            <svg class="-ml-1 mr-2 h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7" />
+            </svg>
+            Voltar para Recitais
+        </a>
+        <div>
+            <h1 class="text-2xl font-semibold text-gray-900">{{ recital.title }}</h1>
+            <p class="text-sm text-gray-500">{{ recital.date.strftime('%d/%m/%Y') }} • {{ recital.location or 'Local não definido' }}</p>
+        </div>
+    </div>
+    <div class="flex items-center space-x-3">
+        <span class="inline-flex items-center px-3 py-1 rounded-full text-sm font-medium bg-blue-100 text-blue-800">
+            {{ participants|length }} participantes
+        </span>
+        <button type="button"
+                @click="$dispatch('open-add-participants-modal')"
+                class="inline-flex items-center px-4 py-2 border border-transparent text-sm font-medium rounded-md text-white bg-primary-600 hover:bg-primary-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary-500">
+            <svg class="-ml-1 mr-2 h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6v6m0 0v6m0-6h6m-6 0H6" />
+            </svg>
+            Adicionar Participantes
+        </button>
+    </div>
+</div>
+{% endblock %}
+
+{% block content %}
+<div class="space-y-6">
+    <!-- Recital Information -->
+    <div class="bg-white shadow rounded-lg">
+        <div class="px-4 py-5 sm:p-6">
+            <h3 class="text-lg font-medium text-gray-900 mb-4">Informações do Recital</h3>
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+                <div>
+                    <dt class="text-sm font-medium text-gray-500">Data e Horário</dt>
+                    <dd class="mt-1 text-sm text-gray-900">
+                        {{ recital.date.strftime('%d/%m/%Y') }}<br>
+                        {{ recital.start_time.strftime('%H:%M') }} - {{ recital.end_time.strftime('%H:%M') }}
+                    </dd>
+                </div>
+                <div>
+                    <dt class="text-sm font-medium text-gray-500">Local</dt>
+                    <dd class="mt-1 text-sm text-gray-900">{{ recital.location or 'Não definido' }}</dd>
+                </div>
+                <div>
+                    <dt class="text-sm font-medium text-gray-500">Status</dt>
+                    <dd class="mt-1">
+                        <span class="inline-flex rounded-full px-2 py-1 text-xs font-semibold
+                            {% if recital.status == 'completed' %}bg-green-100 text-green-800
+                            {% elif recital.status == 'scheduled' %}bg-blue-100 text-blue-800
+                            {% elif recital.status == 'cancelled' %}bg-red-100 text-red-800
+                            {% else %}bg-gray-100 text-gray-800{% endif %}">
+                            {% if recital.status == 'completed' %}Concluído
+                            {% elif recital.status == 'scheduled' %}Agendado
+                            {% elif recital.status == 'cancelled' %}Cancelado
+                            {% else %}{{ recital.status|title }}{% endif %}
+                        </span>
+                    </dd>
+                </div>
+                <div>
+                    <dt class="text-sm font-medium text-gray-500">Capacidade</dt>
+                    <dd class="mt-1">
+                        {% if recital.capacity %}
+                            <div class="flex items-center space-x-2">
+                                <span class="text-sm text-gray-900">{{ recital.capacity }}</span>
+                                <div class="flex-1 bg-gray-200 rounded-full h-2">
+                                    <div class="bg-blue-600 h-2 rounded-full" style="width: {{ (participants|length / recital.capacity * 100)|round }}%"></div>
+                                </div>
+                                <span class="text-xs text-gray-500">{{ participants|length }}/{{ recital.capacity }}</span>
+                            </div>
+                            {% if participants|length >= recital.capacity %}
+                                <span class="inline-flex items-center px-2 py-1 rounded-full text-xs font-medium bg-red-100 text-red-800 mt-1">
+                                    <i class="fas fa-exclamation-triangle mr-1"></i>
+                                    Lotado - Lista de Espera Ativa
+                                </span>
+                            {% endif %}
+                        {% else %}
+                            <span class="text-sm text-gray-900">Ilimitada</span>
+                        {% endif %}
+                    </dd>
+                </div>
+            </div>
+            {% if recital.description %}
+            <div class="mt-4">
+                <dt class="text-sm font-medium text-gray-500">Descrição</dt>
+                <dd class="mt-1 text-sm text-gray-900">{{ recital.description }}</dd>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- Participants Management -->
+    <div class="bg-white shadow rounded-lg">
+        <div class="px-4 py-5 sm:p-6">
+            <div class="flex items-center justify-between mb-4">
+                <h3 class="text-lg font-medium text-gray-900">Participantes</h3>
+                <div class="flex items-center space-x-2">
+                    <input type="text"
+                           id="participant-search"
+                           placeholder="Buscar participante..."
+                           class="rounded-md border-gray-300 shadow-sm focus:border-primary-500 focus:ring-primary-500 text-sm">
+                    <button onclick="filterParticipants()"
+                            class="inline-flex items-center px-3 py-2 border border-gray-300 text-sm font-medium rounded-md text-gray-700 bg-white hover:bg-gray-50">
+                        Filtrar
+                    </button>
+                </div>
+            </div>
+
+            <!-- Participants Table -->
+            {% set headers = ['Aluno', 'Instrumento', 'Peça', 'Ordem', 'Status', 'Ações'] %}
+            {% set rows = [] %}
+            {% for participant in participants %}
+                {% set student_cell %}
+                <div class="flex items-center">
+                    <div class="flex-shrink-0 h-8 w-8">
+                        <div class="h-8 w-8 rounded-full bg-gray-200 flex items-center justify-center">
+                            <span class="text-xs font-medium text-gray-700">
+                                {{ participant.student_name[0]|upper }}
+                            </span>
+                        </div>
+                    </div>
+                    <div class="ml-3">
+                        <div class="text-sm font-medium text-gray-900">
+                            <a href="{{ url_for('students_views.student_detail', student_id=participant.student_id) }}"
+                               class="text-primary-600 hover:text-primary-900">
+                                {{ participant.student_name }}
+                            </a>
+                        </div>
+                        <div class="text-sm text-gray-500">{{ participant.student_email }}</div>
+                    </div>
+                </div>
+                {% endset %}
+                {% set instrument_cell %}
+                <div class="text-sm text-gray-900">{{ participant.instrument or 'N/A' }}</div>
+                {% endset %}
+                {% set piece_cell %}
+                <div class="text-sm text-gray-900">{{ participant.piece_title or 'Não definida' }}</div>
+                <div class="text-sm text-gray-500">{{ participant.composer or '' }}</div>
+                {% endset %}
+                {% set order_cell %}
+                <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-gray-100 text-gray-800">
+                    #{{ participant.performance_order or 'N/A' }}
+                </span>
+                {% endset %}
+                {% set status_cell %}
+                <span class="inline-flex rounded-full px-2 py-1 text-xs font-semibold
+                    {% if participant.status == 'confirmed' %}bg-green-100 text-green-800
+                    {% elif participant.status == 'pending' %}bg-yellow-100 text-yellow-800
+                    {% elif participant.status == 'cancelled' %}bg-red-100 text-red-800
+                    {% else %}bg-gray-100 text-gray-800{% endif %}">
+                    {% if participant.status == 'confirmed' %}Confirmado
+                    {% elif participant.status == 'pending' %}Pendente
+                    {% elif participant.status == 'cancelled' %}Cancelado
+                    {% else %}{{ participant.status|title }}{% endif %}
+                </span>
+                {% endset %}
+                {% set actions_cell %}
+                <div class="flex items-center space-x-2">
+                    <button type="button"
+                            @click="editParticipant('{{ participant.id }}')"
+                            class="text-primary-600 hover:text-primary-900 text-sm">
+                        Editar
+                    </button>
+                    <form method="POST" action="{{ url_for('recitals_views.remove_participant', recital_id=recital.id, participant_id=participant.id) }}" class="inline">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
+                        <button type="submit"
+                                onclick="return confirm('Tem certeza que deseja remover este participante?')"
+                                class="text-red-600 hover:text-red-900 text-sm">
+                            Remover
+                        </button>
+                    </form>
+                </div>
+                {% endset %}
+                {% set row = [student_cell, instrument_cell, piece_cell, order_cell, status_cell, actions_cell] %}
+                {% set _ = rows.append(row) %}
+            {% endfor %}
+
+            {{ table(headers, rows, 'Nenhum participante encontrado') }}
+
+            {% if not participants %}
+            <div class="text-center py-8">
+                <svg class="mx-auto h-12 w-12 text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z" />
+                </svg>
+                <h3 class="mt-2 text-sm font-medium text-gray-900">Nenhum participante</h3>
+                <p class="mt-1 text-sm text-gray-500">Comece adicionando participantes ao recital.</p>
+                <div class="mt-6">
+                    <button type="button"
+                            @click="$dispatch('open-add-participants-modal')"
+                            class="inline-flex items-center px-4 py-2 border border-transparent shadow-sm text-sm font-medium rounded-md text-white bg-primary-600 hover:bg-primary-700">
+                        <svg class="-ml-1 mr-2 h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6v6m0 0v6m0-6h6m-6 0H6" />
+                        </svg>
+                        Adicionar Primeiro Participante
+                    </button>
+                </div>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- Waitlist Management -->
+    {% if recital.capacity and participants|length >= recital.capacity %}
+    <div class="bg-yellow-50 border border-yellow-200 rounded-lg">
+        <div class="px-4 py-5 sm:p-6">
+            <div class="flex items-center justify-between">
+                <div>
+                    <h3 class="text-lg font-medium text-yellow-800">Lista de Espera</h3>
+                    <p class="text-sm text-yellow-700 mt-1">
+                        O recital está lotado. Novos inscritos serão adicionados à lista de espera.
+                    </p>
+                </div>
+                <button type="button"
+                        @click="viewWaitlist()"
+                        class="inline-flex items-center px-4 py-2 border border-yellow-300 text-sm font-medium rounded-md text-yellow-800 bg-yellow-100 hover:bg-yellow-200">
+                    <i class="fas fa-list mr-2"></i>
+                    Ver Lista de Espera
+                </button>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- Waitlist Section -->
+    <div class="bg-white shadow rounded-lg" id="waitlist-section" style="display: none;">
+        <div class="px-4 py-5 sm:p-6">
+            <div class="flex items-center justify-between mb-4">
+                <h3 class="text-lg font-medium text-gray-900">Lista de Espera</h3>
+                <div class="flex items-center space-x-2">
+                    <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-yellow-100 text-yellow-800" id="waitlist-count">
+                        0 na lista de espera
+                    </span>
+                    <button type="button"
+                            @click="refreshWaitlist()"
+                            class="inline-flex items-center px-3 py-2 border border-gray-300 text-sm font-medium rounded-md text-gray-700 bg-white hover:bg-gray-50">
+                        <i class="fas fa-sync mr-2"></i>
+                        Atualizar
+                    </button>
+                </div>
+            </div>
+
+            <div id="waitlist-content">
+                <!-- Waitlist entries will be loaded here -->
+                <div class="text-center py-8">
+                    <i class="fas fa-list text-4xl text-gray-300 mb-4"></i>
+                    <p class="text-gray-500">Carregando lista de espera...</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Bulk Actions -->
+    {% if participants %}
+    <div class="bg-white shadow rounded-lg">
+        <div class="px-4 py-5 sm:p-6">
+            <h3 class="text-lg font-medium text-gray-900 mb-4">Ações em Massa</h3>
+            <div class="flex items-center space-x-4">
+                <button type="button"
+                        @click="selectAllParticipants()"
+                        class="inline-flex items-center px-4 py-2 border border-gray-300 text-sm font-medium rounded-md text-gray-700 bg-white hover:bg-gray-50">
+                    Selecionar Todos
+                </button>
+                <button type="button"
+                        @click="confirmSelected()"
+                        class="inline-flex items-center px-4 py-2 border border-transparent text-sm font-medium rounded-md text-white bg-green-600 hover:bg-green-700">
+                    Confirmar Selecionados
+                </button>
+                <button type="button"
+                        @click="sendNotificationToSelected()"
+                        class="inline-flex items-center px-4 py-2 border border-gray-300 text-sm font-medium rounded-md text-gray-700 bg-white hover:bg-gray-50">
+                    <svg class="-ml-1 mr-2 h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 8l7.89 4.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
+                    </svg>
+                    Notificar Selecionados
+                </button>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- Performance Order -->
+    {% if participants %}
+    <div class="bg-white shadow rounded-lg">
+        <div class="px-4 py-5 sm:p-6">
+            <div class="flex items-center justify-between mb-4">
+                <h3 class="text-lg font-medium text-gray-900">Ordem de Apresentação</h3>
+                <button type="button"
+                        @click="autoAssignOrder()"
+                        class="inline-flex items-center px-4 py-2 border border-gray-300 text-sm font-medium rounded-md text-gray-700 bg-white hover:bg-gray-50">
+                    Atribuir Automaticamente
+                </button>
+            </div>
+            <div class="space-y-3" id="performance-order">
+                {% for participant in participants|sort(attribute='performance_order') %}
+                <div class="flex items-center justify-between p-3 bg-gray-50 rounded-md" data-participant-id="{{ participant.id }}">
+                    <div class="flex items-center space-x-3">
+                        <span class="inline-flex items-center justify-center w-8 h-8 rounded-full bg-primary-100 text-primary-800 text-sm font-medium">
+                            {{ participant.performance_order or '?' }}
+                        </span>
+                        <div>
+                            <div class="text-sm font-medium text-gray-900">{{ participant.student_name }}</div>
+                            <div class="text-sm text-gray-500">{{ participant.piece_title or 'Peça não definida' }}</div>
+                        </div>
+                    </div>
+                    <div class="flex items-center space-x-2">
+                        <button type="button"
+                                onclick="moveUp('{{ participant.id }}')"
+                                class="text-gray-400 hover:text-gray-600">
+                            <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 15l7-7 7 7" />
+                            </svg>
+                        </button>
+                        <button type="button"
+                                onclick="moveDown('{{ participant.id }}')"
+                                class="text-gray-400 hover:text-gray-600">
+                            <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" />
+                            </svg>
+                        </button>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+    {% endif %}
+</div>
+
+<!-- Add Participants Modal Placeholder -->
+<div x-data="{ open: false }" x-show="open" x-transition @open-add-participants-modal.window="open = true" @close-add-participants-modal.window="open = false">
+    <!-- Modal will be implemented -->
+</div>
+
+<script>
+function filterParticipants() {
+    const searchTerm = document.getElementById('participant-search').value.toLowerCase();
+    const rows = document.querySelectorAll('tbody tr');
+
+    rows.forEach(row => {
+        const studentName = row.cells[0].textContent.toLowerCase();
+        const shouldShow = studentName.includes(searchTerm);
+        row.style.display = shouldShow ? '' : 'none';
+    });
+}
+
+function editParticipant(participantId) {
+    // Placeholder for edit participant functionality
+    console.log('Edit participant:', participantId);
+}
+
+function selectAllParticipants() {
+    // Placeholder for select all functionality
+    console.log('Select all participants');
+}
+
+function confirmSelected() {
+    // Placeholder for confirm selected functionality
+    console.log('Confirm selected participants');
+}
+
+function sendNotificationToSelected() {
+    // Placeholder for send notification functionality
+    console.log('Send notification to selected');
+}
+
+function autoAssignOrder() {
+    // Placeholder for auto assign order functionality
+    console.log('Auto assign performance order');
+}
+
+function moveUp(participantId) {
+    // Placeholder for move up functionality
+    console.log('Move up:', participantId);
+}
+
+function moveDown(participantId) {
+    // Placeholder for move down functionality
+    console.log('Move down:', participantId);
+}
+
+// Waitlist management functions
+function viewWaitlist() {
+    const section = document.getElementById('waitlist-section');
+    section.style.display = section.style.display === 'none' ? 'block' : 'none';
+
+    if (section.style.display === 'block') {
+        loadWaitlist();
+    }
+}
+
+async function loadWaitlist() {
+    try {
+        const response = await fetch(`/api/recitals/{{ recital.id }}/waitlist`);
+        const data = await response.json();
+
+        const content = document.getElementById('waitlist-content');
+        const count = document.getElementById('waitlist-count');
+
+        count.textContent = `${data.total} na lista de espera`;
+
+        if (data.entries.length === 0) {
+            content.innerHTML = `
+                <div class="text-center py-8">
+                    <i class="fas fa-list text-4xl text-gray-300 mb-4"></i>
+                    <p class="text-gray-500">Nenhuma entrada na lista de espera</p>
+                </div>
+            `;
+            return;
+        }
+
+        let html = '<div class="space-y-3">';
+        data.entries.forEach(entry => {
+            html += `
+                <div class="flex items-center justify-between p-4 bg-yellow-50 border border-yellow-200 rounded-md">
+                    <div class="flex items-center space-x-3">
+                        <div class="flex-shrink-0">
+                            <div class="w-10 h-10 bg-yellow-200 rounded-full flex items-center justify-center">
+                                <span class="text-sm font-medium text-yellow-800">${entry.priority}</span>
+                            </div>
+                        </div>
+                        <div>
+                            <div class="text-sm font-medium text-gray-900">${entry.student_name || 'Nome não disponível'}</div>
+                            <div class="text-sm text-gray-500">${entry.performance_type} - ${entry.piece_title || 'Peça não definida'}</div>
+                            <div class="text-xs text-gray-400">Solicitado em ${new Date(entry.requested_at).toLocaleDateString('pt-BR')}</div>
+                        </div>
+                    </div>
+                    <div class="flex items-center space-x-2">
+                        <button type="button"
+                                onclick="convertToParticipant('${entry.id}')"
+                                class="inline-flex items-center px-3 py-2 border border-transparent text-sm font-medium rounded-md text-white bg-green-600 hover:bg-green-700">
+                            <i class="fas fa-check mr-2"></i>
+                            Converter
+                        </button>
+                        <button type="button"
+                                onclick="removeFromWaitlist('${entry.id}')"
+                                class="inline-flex items-center px-3 py-2 border border-gray-300 text-sm font-medium rounded-md text-gray-700 bg-white hover:bg-gray-50">
+                            <i class="fas fa-times mr-2"></i>
+                            Remover
+                        </button>
+                    </div>
+                </div>
+            `;
+        });
+        html += '</div>';
+
+        content.innerHTML = html;
+    } catch (error) {
+        console.error('Error loading waitlist:', error);
+        document.getElementById('waitlist-content').innerHTML = `
+            <div class="text-center py-8">
+                <i class="fas fa-exclamation-triangle text-4xl text-red-300 mb-4"></i>
+                <p class="text-red-500">Erro ao carregar lista de espera</p>
+            </div>
+        `;
+    }
+}
+
+async function convertToParticipant(waitlistEntryId) {
+    if (!confirm('Tem certeza que deseja converter esta entrada da lista de espera para participante?')) {
+        return;
+    }
+
+    try {
+        const response = await fetch(`/api/waitlist/${waitlistEntryId}/convert`, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({
+                converted_by_id: '{{ current_user.id }}'
+            })
+        });
+
+        if (response.ok) {
+            alert('Participante convertido com sucesso!');
+            loadWaitlist(); // Refresh waitlist
+            location.reload(); // Refresh the page to show new participant
+        } else {
+            const error = await response.json();
+            alert('Erro ao converter participante: ' + error.detail);
+        }
+    } catch (error) {
+        console.error('Error converting participant:', error);
+        alert('Erro ao converter participante');
+    }
+}
+
+async function removeFromWaitlist(waitlistEntryId) {
+    const reason = prompt('Motivo da remoção (opcional):');
+    if (reason === null) return; // User cancelled
+
+    try {
+        const response = await fetch(`/api/waitlist/${waitlistEntryId}`, {
+            method: 'DELETE',
+            headers: {
+                'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({
+                reason: reason
+            })
+        });
+
+        if (response.ok) {
+            alert('Entrada removida da lista de espera');
+            loadWaitlist(); // Refresh waitlist
+        } else {
+            const error = await response.json();
+            alert('Erro ao remover entrada: ' + error.detail);
+        }
+    } catch (error) {
+        console.error('Error removing from waitlist:', error);
+        alert('Erro ao remover entrada da lista de espera');
+    }
+}
+
+function refreshWaitlist() {
+    loadWaitlist();
+}
+</script>
+{% endblock %}

@@ -1,0 +1,37 @@
+{% extends 'base.html' %}
+
+{% block title %}Selecionar Aluno - SolMaior{% endblock %}
+
+{% block content %}
+<div class="min-h-screen bg-gray-50 flex items-center justify-center">
+    <div class="max-w-md w-full space-y-8">
+        <div class="text-center">
+            <h2 class="mt-6 text-3xl font-extrabold text-gray-900">
+                Selecionar Aluno
+            </h2>
+            <p class="mt-2 text-sm text-gray-600">
+                Escolha qual aluno você deseja visualizar
+            </p>
+        </div>
+        <div class="mt-8 space-y-6">
+            <div class="bg-white py-8 px-6 shadow rounded-lg sm:px-10">
+                <div class="space-y-4">
+                    <!-- This would be populated with actual children data -->
+                    <div class="text-center py-8">
+                        <svg class="mx-auto h-12 w-12 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"></path>
+                        </svg>
+                        <h3 class="mt-2 text-sm font-medium text-gray-900">Nenhum aluno encontrado</h3>
+                        <p class="mt-1 text-sm text-gray-500">Entre em contato com a escola para associar alunos à sua conta.</p>
+                        <div class="mt-6">
+                            <a href="{{ url_for('dashboard_views.index') }}" class="text-blue-600 hover:text-blue-500">
+                                Voltar ao Dashboard
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

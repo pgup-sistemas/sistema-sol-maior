@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+
+{% block title %}{% block auth_title %}Sol Maior - Acesso{% endblock %}{% endblock %}
+
+{% block auth_content %}
+<div class="min-h-screen bg-gradient-to-br from-slate-900 via-indigo-900 to-slate-900">
+  <div class="flex min-h-screen items-center justify-center px-4 py-12 sm:px-6 lg:px-8">
+    <div class="w-full max-w-md">
+      <div class="mb-8 text-center text-white">
+        <a href="{{ url_for('public.index') if 'public.index' in current_app.view_functions else '#' }}" class="inline-flex items-center justify-center text-3xl font-bold tracking-tight">
+          🎵 SolMaior
+        </a>
+        {% block auth_subtitle %}
+        <p class="mt-2 text-sm text-slate-200">Sistema de Gestão para Escolas de Música</p>
+        {% endblock %}
+      </div>
+      <div class="overflow-hidden rounded-2xl bg-white shadow-2xl">
+        <div class="border-b border-gray-100 px-6 py-5">
+          <h1 class="text-xl font-semibold text-gray-900">{% block auth_header %}{% endblock %}</h1>
+          {% block auth_description %}{% endblock %}
+        </div>
+        <div class="px-6 py-6">
+          {% include 'components/flash_messages.html' %}
+          {% block auth_body %}{% endblock %}
+        </div>
+        {% block auth_footer %}
+        {% endblock %}
+      </div>
+      {% block auth_extra %}{% endblock %}
+    </div>
+  </div>
+</div>
+{% endblock %}

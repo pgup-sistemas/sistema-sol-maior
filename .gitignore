@@ -1,0 +1,37 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Environments
+.env
+.venv/
+venv/
+.env.*
+!.env.example
+
+# Pytest
+.cache/
+.coverage
+htmlcov/
+
+# Mypy
+.mypy_cache/
+.dmypy.json
+dmypy.json
+
+# VS Code
+.vscode/
+
+# macOS
+.DS_Store
+
+# Node
+node_modules/
+
+# Alembic
+backend/migrations/versions/__pycache__/
+backend/migrations/versions/*.pyc
+
+# Database
+backend/instance/

@@ -1,0 +1,416 @@
+{% extends "base.html" %}
+
+{% block title %}Solicitar Reagendamento • Sol Maior{% endblock %}
+
+{% block page_title %}Solicitar Reagendamento{% endblock %}
+
+{% block page_header %}
+<div class="flex items-center justify-between">
+    <h1 class="text-2xl font-semibold text-gray-900">Solicitar Reagendamento</h1>
+    <a href="{{ url_for('reschedule.index') }}"
+       class="inline-flex items-center px-4 py-2 border border-gray-300 text-sm font-medium rounded-md text-gray-700 bg-white hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary-500">
+        <svg class="-ml-1 mr-2 h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18" />
+        </svg>
+        Voltar
+    </a>
+</div>
+{% endblock %}
+
+{% block content %}
+<div class="max-w-4xl mx-auto">
+    <div class="bg-white shadow rounded-lg">
+        <div class="px-4 py-5 sm:p-6">
+            <form id="reschedule-form" method="POST" class="space-y-6">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
+                <input type="hidden" name="lesson_id" value="{{ lesson_id }}"/>
+
+                <!-- Original Lesson Info -->
+                <div class="bg-gray-50 rounded-lg p-4">
+                    <h3 class="text-lg font-medium text-gray-900 mb-3">Informações da Aula Original</h3>
+                    <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700">Data e Hora</label>
+                            <p class="mt-1 text-sm text-gray-900" id="original-datetime">Carregando...</p>
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700">Professor</label>
+                            <p class="mt-1 text-sm text-gray-900" id="original-teacher">Carregando...</p>
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700">Sala</label>
+                            <p class="mt-1 text-sm text-gray-900" id="original-room">Carregando...</p>
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700">Status</label>
+                            <p class="mt-1 text-sm text-gray-900" id="original-status">Carregando...</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Reschedule Details -->
+                <div>
+                    <h3 class="text-lg font-medium text-gray-900 mb-3">Detalhes do Reagendamento</h3>
+
+                    <div class="grid grid-cols-1 gap-6 sm:grid-cols-2">
+                        <div>
+                            <label for="initiated_by" class="block text-sm font-medium text-gray-700">Quem está solicitando</label>
+                            <select name="initiated_by" id="initiated_by" required
+                                    class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-primary-500 focus:ring-primary-500 sm:text-sm">
+                                <option value="student">Aluno</option>
+                                <option value="teacher">Professor</option>
+                                <option value="school">Escola</option>
+                            </select>
+                        </div>
+
+                        <div class="sm:col-span-2">
+                            <label for="justification" class="block text-sm font-medium text-gray-700">Justificativa</label>
+                            <textarea name="justification" id="justification" rows="4" required
+                                      class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-primary-500 focus:ring-primary-500 sm:text-sm"
+                                      placeholder="Explique o motivo do reagendamento..."></textarea>
+                            <p class="mt-1 text-sm text-gray-500">Mínimo 10 caracteres</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- New Schedule -->
+                <div>
+                    <h3 class="text-lg font-medium text-gray-900 mb-3">Novo Horário Sugerido</h3>
+
+                    <div class="grid grid-cols-1 gap-6 sm:grid-cols-3">
+                        <div>
+                            <label for="new_date" class="block text-sm font-medium text-gray-700">Nova Data</label>
+                            <input type="date" name="new_date" id="new_date"
+                                   class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-primary-500 focus:ring-primary-500 sm:text-sm">
+                        </div>
+
+                        <div>
+                            <label for="new_start_time" class="block text-sm font-medium text-gray-700">Hora de Início</label>
+                            <input type="time" name="new_start_time" id="new_start_time"
+                                   class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-primary-500 focus:ring-primary-500 sm:text-sm">
+                        </div>
+
+                        <div>
+                            <label for="new_end_time" class="block text-sm font-medium text-gray-700">Hora de Fim</label>
+                            <input type="time" name="new_end_time" id="new_end_time"
+                                   class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-primary-500 focus:ring-primary-500 sm:text-sm">
+                        </div>
+                    </div>
+
+                    <div class="mt-4">
+                        <label for="new_room_id" class="block text-sm font-medium text-gray-700">Nova Sala (opcional)</label>
+                        <select name="new_room_id" id="new_room_id"
+                                class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-primary-500 focus:ring-primary-500 sm:text-sm">
+                            <option value="">Manter a mesma sala</option>
+                            <!-- Room options will be populated by JavaScript -->
+                        </select>
+                    </div>
+
+                    <!-- Conflict Check Button -->
+                    <div class="mt-4">
+                        <button type="button" id="check-conflicts-btn"
+                                class="inline-flex items-center px-4 py-2 border border-gray-300 text-sm font-medium rounded-md text-gray-700 bg-white hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary-500">
+                            <svg class="-ml-1 mr-2 h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+                            </svg>
+                            Verificar Conflitos
+                        </button>
+                    </div>
+
+                    <!-- Conflict Results -->
+                    <div id="conflict-results" class="mt-4 hidden">
+                        <div class="rounded-md p-4" id="conflict-alert">
+                            <!-- Alert content will be populated by JavaScript -->
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Alternative Suggestions -->
+                <div>
+                    <h3 class="text-lg font-medium text-gray-900 mb-3">Sugestões Alternativas</h3>
+
+                    <div class="mb-4">
+                        <button type="button" id="get-suggestions-btn"
+                                class="inline-flex items-center px-4 py-2 border border-gray-300 text-sm font-medium rounded-md text-gray-700 bg-white hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary-500">
+                            <svg class="-ml-1 mr-2 h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z" />
+                            </svg>
+                            Obter Sugestões
+                        </button>
+                    </div>
+
+                    <div id="suggestions-container" class="space-y-2 hidden">
+                        <!-- Suggestions will be populated by JavaScript -->
+                    </div>
+                </div>
+
+                <!-- Submit Buttons -->
+                <div class="flex justify-end space-x-3 pt-6 border-t border-gray-200">
+                    <a href="{{ url_for('reschedule.index') }}"
+                       class="inline-flex items-center px-4 py-2 border border-gray-300 text-sm font-medium rounded-md text-gray-700 bg-white hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary-500">
+                        Cancelar
+                    </a>
+                    <button type="submit"
+                            class="inline-flex items-center px-4 py-2 border border-transparent text-sm font-medium rounded-md text-white bg-primary-600 hover:bg-primary-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary-500">
+                        <svg class="-ml-1 mr-2 h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8" />
+                        </svg>
+                        Enviar Solicitação
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<script>
+// Load lesson details and initialize form
+document.addEventListener('DOMContentLoaded', function() {
+    loadLessonDetails();
+    setupFormValidation();
+});
+
+function loadLessonDetails() {
+    const lessonId = document.querySelector('input[name="lesson_id"]').value;
+
+    // This would typically fetch lesson details from an API
+    // For now, we'll show placeholder text
+    fetch(`/api/lessons/${lessonId}`)
+        .then(response => response.json())
+        .then(data => {
+            document.getElementById('original-datetime').textContent =
+                new Date(data.date + 'T' + data.start_time).toLocaleString('pt-BR');
+            document.getElementById('original-teacher').textContent = data.teacher_name || 'Não atribuído';
+            document.getElementById('original-room').textContent = data.room_name || 'Não atribuída';
+            document.getElementById('original-status').textContent = getStatusText(data.status);
+        })
+        .catch(error => {
+            console.error('Error loading lesson details:', error);
+        });
+}
+
+function getStatusText(status) {
+    const statusMap = {
+        'scheduled': 'Agendada',
+        'confirmed': 'Confirmada',
+        'completed': 'Concluída',
+        'cancelled': 'Cancelada',
+        'rescheduled': 'Reagendada'
+    };
+    return statusMap[status] || status;
+}
+
+function setupFormValidation() {
+    const form = document.getElementById('reschedule-form');
+    const checkConflictsBtn = document.getElementById('check-conflicts-btn');
+    const getSuggestionsBtn = document.getElementById('get-suggestions-btn');
+
+    // Check conflicts button
+    checkConflictsBtn.addEventListener('click', function() {
+        checkConflicts();
+    });
+
+    // Get suggestions button
+    getSuggestionsBtn.addEventListener('click', function() {
+        getSuggestions();
+    });
+
+    // Form submission
+    form.addEventListener('submit', function(e) {
+        // Final conflict check before submission
+        e.preventDefault();
+        checkConflictsBeforeSubmit();
+    });
+}
+
+function checkConflicts() {
+    const lessonId = document.querySelector('input[name="lesson_id"]').value;
+    const newDate = document.getElementById('new_date').value;
+    const newStartTime = document.getElementById('new_start_time').value;
+    const newEndTime = document.getElementById('new_end_time').value;
+    const newRoomId = document.getElementById('new_room_id').value;
+
+    if (!newDate || !newStartTime || !newEndTime) {
+        showConflictResult('warning', 'Preencha a data e horários para verificar conflitos.');
+        return;
+    }
+
+    fetch(`/reschedule/api/${lessonId}/check-conflicts`, {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+            new_date: newDate,
+            new_start_time: newStartTime,
+            new_end_time: newEndTime,
+            new_room_id: newRoomId || null
+        })
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            displayConflictResults(data.conflicts);
+        } else {
+            showConflictResult('error', data.error || 'Erro ao verificar conflitos.');
+        }
+    })
+    .catch(error => {
+        console.error('Error checking conflicts:', error);
+        showConflictResult('error', 'Erro ao verificar conflitos.');
+    });
+}
+
+function displayConflictResults(conflicts) {
+    const resultsDiv = document.getElementById('conflict-results');
+    const alertDiv = document.getElementById('conflict-alert');
+
+    resultsDiv.classList.remove('hidden');
+
+    if (conflicts.has_conflicts) {
+        alertDiv.className = 'rounded-md p-4 bg-red-50 border border-red-200';
+        alertDiv.innerHTML = `
+            <div class="flex">
+                <div class="flex-shrink-0">
+                    <svg class="h-5 w-5 text-red-400" fill="currentColor" viewBox="0 0 20 20">
+                        <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM8.707 7.293a1 1 0 00-1.414 1.414L8.586 10l-1.293 1.293a1 1 0 101.414 1.414L10 11.414l1.293 1.293a1 1 0 001.414-1.414L11.414 10l1.293-1.293a1 1 0 00-1.414-1.414L10 8.586 8.707 7.293z" clip-rule="evenodd" />
+                    </svg>
+                </div>
+                <div class="ml-3">
+                    <h3 class="text-sm font-medium text-red-800">Conflitos Detectados</h3>
+                    <div class="mt-2 text-sm text-red-700">
+                        <ul class="list-disc pl-5 space-y-1">
+                            ${conflicts.details.map(detail => `<li>${detail}</li>`).join('')}
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        `;
+    } else {
+        alertDiv.className = 'rounded-md p-4 bg-green-50 border border-green-200';
+        alertDiv.innerHTML = `
+            <div class="flex">
+                <div class="flex-shrink-0">
+                    <svg class="h-5 w-5 text-green-400" fill="currentColor" viewBox="0 0 20 20">
+                        <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd" />
+                    </svg>
+                </div>
+                <div class="ml-3">
+                    <h3 class="text-sm font-medium text-green-800">Nenhum Conflito Detectado</h3>
+                    <div class="mt-2 text-sm text-green-700">
+                        <p>O horário sugerido está disponível.</p>
+                    </div>
+                </div>
+            </div>
+        `;
+    }
+}
+
+function showConflictResult(type, message) {
+    const resultsDiv = document.getElementById('conflict-results');
+    const alertDiv = document.getElementById('conflict-alert');
+
+    resultsDiv.classList.remove('hidden');
+
+    const colorClasses = {
+        'success': 'bg-green-50 border-green-200 text-green-800',
+        'warning': 'bg-yellow-50 border-yellow-200 text-yellow-800',
+        'error': 'bg-red-50 border-red-200 text-red-800'
+    };
+
+    alertDiv.className = `rounded-md p-4 border ${colorClasses[type] || colorClasses.error}`;
+    alertDiv.innerHTML = `<p class="text-sm">${message}</p>`;
+}
+
+function getSuggestions() {
+    const lessonId = document.querySelector('input[name="lesson_id"]').value;
+
+    fetch(`/reschedule/api/${lessonId}/suggest-alternatives`, {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+            days_ahead: 7,
+            max_suggestions: 5
+        })
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            displaySuggestions(data.suggestions);
+        } else {
+            showSuggestionsError(data.error || 'Erro ao obter sugestões.');
+        }
+    })
+    .catch(error => {
+        console.error('Error getting suggestions:', error);
+        showSuggestionsError('Erro ao obter sugestões.');
+    });
+}
+
+function displaySuggestions(suggestions) {
+    const container = document.getElementById('suggestions-container');
+    container.classList.remove('hidden');
+
+    if (suggestions.length === 0) {
+        container.innerHTML = '<p class="text-sm text-gray-500">Nenhuma sugestão alternativa encontrada.</p>';
+        return;
+    }
+
+    container.innerHTML = suggestions.map(suggestion => `
+        <div class="border border-gray-200 rounded-lg p-4 hover:bg-gray-50 cursor-pointer"
+             onclick="selectSuggestion('${suggestion.date}', '${suggestion.start_time}', '${suggestion.end_time}')">
+            <div class="flex items-center justify-between">
+                <div>
+                    <p class="text-sm font-medium text-gray-900">
+                        ${suggestion.formatted_date} - ${suggestion.day_of_week}
+                    </p>
+                    <p class="text-sm text-gray-500">
+                        ${suggestion.start_time} às ${suggestion.end_time}
+                    </p>
+                </div>
+                <button type="button" class="text-primary-600 hover:text-primary-800 text-sm">
+                    Usar este horário
+                </button>
+            </div>
+        </div>
+    `).join('');
+}
+
+function showSuggestionsError(message) {
+    const container = document.getElementById('suggestions-container');
+    container.classList.remove('hidden');
+    container.innerHTML = `<p class="text-sm text-red-600">${message}</p>`;
+}
+
+function selectSuggestion(date, startTime, endTime) {
+    document.getElementById('new_date').value = date;
+    document.getElementById('new_start_time').value = startTime;
+    document.getElementById('new_end_time').value = endTime;
+
+    // Scroll to the form section
+    document.querySelector('[data-section="new-schedule"]').scrollIntoView({ behavior: 'smooth' });
+}
+
+function checkConflictsBeforeSubmit() {
+    const newDate = document.getElementById('new_date').value;
+    const newStartTime = document.getElementById('new_start_time').value;
+    const newEndTime = document.getElementById('new_end_time').value;
+
+    // If no new schedule specified, submit directly
+    if (!newDate && !newStartTime && !newEndTime) {
+        document.getElementById('reschedule-form').submit();
+        return;
+    }
+
+    // Check conflicts before submitting
+    checkConflicts();
+
+    // Show confirmation dialog
+    if (confirm('Deseja enviar a solicitação de reagendamento?')) {
+        document.getElementById('reschedule-form').submit();
+    }
+}
+</script>
+{% endblock %}

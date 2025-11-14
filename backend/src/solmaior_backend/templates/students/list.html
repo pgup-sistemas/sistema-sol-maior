@@ -1,0 +1,273 @@
+{% extends "base.html" %}
+
+{% block title %}Alunos - Sol Maior{% endblock %}
+
+{% block page_title %}
+<div class="flex justify-between items-center">
+    <h1 class="text-2xl font-semibold text-gray-900">Alunos</h1>
+    <a href="{{ url_for('students_views.create') }}" 
+       class="inline-flex items-center px-4 py-2 border border-transparent text-sm font-medium rounded-md text-white bg-primary-600 hover:bg-primary-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary-500">
+        <svg class="-ml-1 mr-2 h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6v6m0 0v6m0-6h6m-6 0H6" />
+        </svg>
+        Novo Aluno
+    </a>
+</div>
+{% endblock %}
+
+{% block content %}
+<div class="space-y-6">
+    
+    <!-- Filtros usando componente card -->
+    <div class="bg-white shadow rounded-lg p-6">
+        <h3 class="text-lg font-medium text-gray-900 mb-4">Filtros</h3>
+        <form method="GET" class="space-y-4">
+            <!-- CSRF Token para segurança -->
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            
+            <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+                <div>
+                    <label for="search" class="block text-sm font-medium text-gray-700 mb-2">Buscar</label>
+                    <input type="text" id="search" name="search" value="{{ search }}"
+                           placeholder="Nome, email ou CPF..."
+                           class="block w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 shadow-sm focus:border-primary-500 focus:ring-primary-500">
+                </div>
+                
+                <div>
+                    <label for="status" class="block text-sm font-medium text-gray-700 mb-2">Status</label>
+                    <select id="status" name="status"
+                            class="block w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 shadow-sm focus:border-primary-500 focus:ring-primary-500">
+                        <option value="">Todos os status</option>
+                        {% for status in statuses %}
+                        <option value="{{ status }}" {% if status == selected_status %}selected{% endif %}>
+                            {{ status.title() }}
+                        </option>
+                        {% endfor %}
+                    </select>
+                </div>
+                
+                <div>
+                    <label for="course_id" class="block text-sm font-medium text-gray-700 mb-2">Curso</label>
+                    <select id="course_id" name="course_id"
+                            class="block w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 shadow-sm focus:border-primary-500 focus:ring-primary-500">
+                        <option value="">Todos os cursos</option>
+                        {% for course in courses %}
+                        <option value="{{ course.id }}" {% if course.id|string == selected_course %}selected{% endif %}>
+                            {{ course.name }} - {{ course.instrument }}
+                        </option>
+                        {% endfor %}
+                    </select>
+                </div>
+                
+                <div class="flex items-end space-x-2">
+                    <button type="submit" class="bg-primary-600 hover:bg-primary-700 text-white px-4 py-2 rounded-lg text-sm font-medium">
+                        <svg class="-ml-1 mr-2 h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+                        </svg>
+                        Filtrar
+                    </button>
+                    <a href="{{ url_for('students_views.list') }}"
+                       class="inline-flex items-center px-4 py-2 border border-gray-300 text-sm font-medium rounded-md text-gray-700 bg-white hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary-500">
+                        <svg class="-ml-1 mr-2 h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+                        </svg>
+                        Limpar
+                    </a>
+                </div>
+            </div>
+        </form>
+    </div>
+
+    <!-- Lista de Alunos usando componente table -->
+    {% if students.items %}
+        <!-- Tabela de alunos -->
+        <div class="bg-white shadow overflow-hidden sm:rounded-md">
+            <ul class="divide-y divide-gray-200">
+                {% for student in students.items %}
+                <li>
+                    <div class="px-4 py-4 sm:px-6">
+                        <div class="flex items-center justify-between">
+                            <div class="flex items-center">
+                                <div class="flex-shrink-0 h-10 w-10">
+                                    <div class="h-10 w-10 rounded-full bg-primary-100 flex items-center justify-center">
+                                        <span class="text-primary-600 font-medium text-sm">
+                                            {{ student.name[:2].upper() }}
+                                        </span>
+                                    </div>
+                                </div>
+                                <div class="ml-4">
+                                    <div class="text-sm font-medium text-gray-900">{{ student.name }}</div>
+                                    <div class="text-sm text-gray-500">{{ student.email or 'Não informado' }} • {{ student.phone or 'Não informado' }}</div>
+                                    <div class="text-xs text-gray-400">ID: {{ student.registration_number or 'N/A' }}</div>
+                                </div>
+                            </div>
+                            <div class="flex items-center space-x-4">
+                                <!-- Status badge -->
+                                <span class="inline-flex px-2 py-1 text-xs font-semibold rounded-full
+                                    {% if student.status == 'active' %}bg-green-100 text-green-800
+                                    {% elif student.status == 'inactive' %}bg-gray-100 text-gray-800
+                                    {% elif student.status == 'graduated' %}bg-blue-100 text-blue-800
+                                    {% elif student.status == 'suspended' %}bg-red-100 text-red-800
+                                    {% else %}bg-gray-100 text-gray-800{% endif %}">
+                                    {{ student.status.title() if student.status else 'N/A' }}
+                                </span>
+                                
+                                <!-- Data de cadastro -->
+                                <span class="text-xs text-gray-500">
+                                    {{ student.created_at.strftime('%d/%m/%Y') if student.created_at else 'N/A' }}
+                                </span>
+                                
+                                <!-- Ações -->
+                                <div class="flex items-center space-x-2">
+                                    <a href="{{ url_for('students_views.detail', student_id=student.id) }}"
+                                       class="text-primary-600 hover:text-primary-900"
+                                       title="Ver detalhes">
+                                        <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
+                                        </svg>
+                                    </a>
+                                    <a href="{{ url_for('students_views.edit', student_id=student.id) }}"
+                                       class="text-indigo-600 hover:text-indigo-900"
+                                       title="Editar">
+                                        <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
+                                        </svg>
+                                    </a>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </li>
+                {% endfor %}
+            </ul>
+        </div>
+        
+        <!-- Paginação -->
+        {% if students.pages > 1 %}
+        <div class="bg-white px-4 py-3 flex items-center justify-between border-t border-gray-200 sm:px-6">
+            <div class="flex-1 flex justify-between sm:hidden">
+                {% if students.has_prev %}
+                <a href="{{ url_for('students_views.list', page=students.prev_num, search=search, status=selected_status, course_id=selected_course) }}"
+                   class="relative inline-flex items-center px-4 py-2 border border-gray-300 text-sm font-medium rounded-md text-gray-700 bg-white hover:bg-gray-50">
+                    Anterior
+                </a>
+                {% endif %}
+                {% if students.has_next %}
+                <a href="{{ url_for('students_views.list', page=students.next_num, search=search, status=selected_status, course_id=selected_course) }}"
+                   class="ml-3 relative inline-flex items-center px-4 py-2 border border-gray-300 text-sm font-medium rounded-md text-gray-700 bg-white hover:bg-gray-50">
+                    Próximo
+                </a>
+                {% endif %}
+            </div>
+            <div class="hidden sm:flex-1 sm:flex sm:items-center sm:justify-between">
+                <div>
+                    <p class="text-sm text-gray-700">
+                        Mostrando <span class="font-medium">{{ students.per_page * (students.page - 1) + 1 }}</span>
+                        a <span class="font-medium">{{ min(students.per_page * students.page, students.total) }}</span>
+                        de <span class="font-medium">{{ students.total }}</span> resultados
+                    </p>
+                </div>
+                <div>
+                    <nav class="relative z-0 inline-flex rounded-md shadow-sm -space-x-px" aria-label="Pagination">
+                        {% if students.has_prev %}
+                        <a href="{{ url_for('students_views.list', page=students.prev_num, search=search, status=selected_status, course_id=selected_course) }}"
+                           class="relative inline-flex items-center px-2 py-2 rounded-l-md border border-gray-300 bg-white text-sm font-medium text-gray-500 hover:bg-gray-50">
+                            <svg class="h-5 w-5" fill="currentColor" viewBox="0 0 20 20">
+                                <path fill-rule="evenodd" d="M12.707 5.293a1 1 0 010 1.414L9.414 10l3.293 3.293a1 1 0 01-1.414 1.414l-4-4a1 1 0 010-1.414l4-4a1 1 0 011.414 0z" clip-rule="evenodd" />
+                            </svg>
+                        </a>
+                        {% endif %}
+                        
+                        {% for page_num in students.iter_pages() %}
+                        {% if page_num %}
+                            {% if page_num != students.page %}
+                            <a href="{{ url_for('students_views.list', page=page_num, search=search, status=selected_status, course_id=selected_course) }}"
+                               class="relative inline-flex items-center px-4 py-2 border border-gray-300 bg-white text-sm font-medium text-gray-700 hover:bg-gray-50">
+                                {{ page_num }}
+                            </a>
+                            {% else %}
+                            <span class="relative inline-flex items-center px-4 py-2 border border-primary-500 bg-primary-50 text-sm font-medium text-primary-600">
+                                {{ page_num }}
+                            </span>
+                            {% endif %}
+                        {% else %}
+                        <span class="relative inline-flex items-center px-4 py-2 border border-gray-300 bg-white text-sm font-medium text-gray-700">
+                            …
+                        </span>
+                        {% endif %}
+                        {% endfor %}
+                        
+                        {% if students.has_next %}
+                        <a href="{{ url_for('students_views.list', page=students.next_num, search=search, status=selected_status, course_id=selected_course) }}"
+                           class="relative inline-flex items-center px-2 py-2 rounded-r-md border border-gray-300 bg-white text-sm font-medium text-gray-500 hover:bg-gray-50">
+                            <svg class="h-5 w-5" fill="currentColor" viewBox="0 0 20 20">
+                                <path fill-rule="evenodd" d="M7.293 14.707a1 1 0 010-1.414L10.586 10 7.293 6.707a1 1 0 011.414-1.414l4 4a1 1 0 010 1.414l-4 4a1 1 0 01-1.414 0z" clip-rule="evenodd" />
+                            </svg>
+                        </a>
+                        {% endif %}
+                    </nav>
+                </div>
+            </div>
+        </div>
+        {% endif %}
+        
+    {% else %}
+        <!-- Estado vazio -->
+        <div class="bg-white shadow rounded-lg p-6">
+            <div class="text-center py-12">
+                <div class="mx-auto h-12 w-12 text-gray-400">
+                    <svg class="w-full h-full" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z" />
+                    </svg>
+                </div>
+                <h3 class="mt-2 text-sm font-medium text-gray-900">
+                    {% if search or selected_status or selected_course %}
+                        Nenhum aluno corresponde aos filtros
+                    {% else %}
+                        Nenhum aluno cadastrado
+                    {% endif %}
+                </h3>
+                <p class="mt-1 text-sm text-gray-500">
+                    {% if search or selected_status or selected_course %}
+                        Tente ajustar os filtros de busca ou criar um novo aluno.
+                    {% else %}
+                        Comece criando o primeiro aluno da sua escola.
+                    {% endif %}
+                </p>
+                <div class="mt-6">
+                    <a href="{{ url_for('students_views.create') }}"
+                       class="inline-flex items-center px-4 py-2 border border-transparent shadow-sm text-sm font-medium rounded-md text-white bg-primary-600 hover:bg-primary-700">
+                        <svg class="-ml-1 mr-2 h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6v6m0 0v6m0-6h6m-6 0H6" />
+                        </svg>
+                        Novo Aluno
+                    </a>
+                </div>
+            </div>
+        </div>
+    {% endif %}
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    // Auto-submit form when filters change (for better UX)
+    document.addEventListener('DOMContentLoaded', function() {
+        const statusFilter = document.getElementById('status');
+        const courseFilter = document.getElementById('course_id');
+        
+        if (statusFilter) {
+            statusFilter.addEventListener('change', function() {
+                this.form.submit();
+            });
+        }
+        
+        if (courseFilter) {
+            courseFilter.addEventListener('change', function() {
+                this.form.submit();
+            });
+        }
+    });
+</script>
+{% endblock %}

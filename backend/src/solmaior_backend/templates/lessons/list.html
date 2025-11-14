@@ -1,0 +1,201 @@
+{% extends "base.html" %}
+{% from 'components/table.html' import table %}
+{% from 'macros/ui.html' import status_badge, avatar, student_cell %}
+
+{% block title %}Aulas • Sol Maior{% endblock %}
+
+{% block page_title %}Aulas{% endblock %}
+
+{% block page_header %}
+<div class="flex items-center justify-between">
+    <h1 class="text-2xl font-semibold text-gray-900">Aulas</h1>
+    <div class="flex items-center space-x-3">
+        <a href="{{ url_for('calendar_views.index') }}"
+           class="inline-flex items-center px-4 py-2 border border-gray-300 text-sm font-medium rounded-md text-gray-700 bg-white hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary-500">
+            <svg class="-ml-1 mr-2 h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
+            </svg>
+            Ver Calendário
+        </a>
+        <button type="button"
+                @click="$dispatch('open-create-lesson-modal')"
+                class="inline-flex items-center px-4 py-2 border border-transparent text-sm font-medium rounded-md text-white bg-primary-600 hover:bg-primary-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary-500">
+            <svg class="-ml-1 mr-2 h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6v6m0 0v6m0-6h6m-6 0H6" />
+            </svg>
+            Nova Aula
+        </button>
+    </div>
+</div>
+{% endblock %}
+
+{% block content %}
+<div class="space-y-6">
+    <!-- Filters -->
+    <div class="bg-white shadow rounded-lg">
+        <div class="px-4 py-5 sm:p-6">
+            <form method="GET" class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+                <div>
+                    <label for="status" class="block text-sm font-medium text-gray-700">Status</label>
+                    <select name="status" id="status" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-primary-500 focus:ring-primary-500 sm:text-sm">
+                        <option value="">Todos</option>
+                        <option value="scheduled" {% if filters.status == 'scheduled' %}selected{% endif %}>Agendada</option>
+                        <option value="completed" {% if filters.status == 'completed' %}selected{% endif %}>Concluída</option>
+                        <option value="cancelled" {% if filters.status == 'cancelled' %}selected{% endif %}>Cancelada</option>
+                        <option value="no_show" {% if filters.status == 'no_show' %}selected{% endif %}>Faltou</option>
+                    </select>
+                </div>
+
+                <div>
+                    <label for="student_name" class="block text-sm font-medium text-gray-700">Nome do Aluno</label>
+                    <input type="text"
+                           name="student_name"
+                           id="student_name"
+                           value="{{ filters.student_name or '' }}"
+                           placeholder="Buscar por aluno..."
+                           class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-primary-500 focus:ring-primary-500 sm:text-sm">
+                </div>
+
+                <div>
+                    <label for="teacher_name" class="block text-sm font-medium text-gray-700">Nome do Professor</label>
+                    <input type="text"
+                           name="teacher_name"
+                           id="teacher_name"
+                           value="{{ filters.teacher_name or '' }}"
+                           placeholder="Buscar por professor..."
+                           class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-primary-500 focus:ring-primary-500 sm:text-sm">
+                </div>
+
+                <div class="flex items-end space-x-2">
+                    <button type="submit" class="inline-flex items-center px-4 py-2 border border-transparent text-sm font-medium rounded-md text-white bg-primary-600 hover:bg-primary-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary-500">
+                        Filtrar
+                    </button>
+                    <a href="{{ url_for('lessons_views.list_lessons') }}" class="inline-flex items-center px-4 py-2 border border-gray-300 text-sm font-medium rounded-md text-gray-700 bg-white hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary-500">
+                        Limpar
+                    </a>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Lessons Table -->
+    {% set headers = ['Data/Hora', 'Aluno', 'Professor', 'Instrumento', 'Status', 'Ações'] %}
+    {% set rows = [] %}
+    {% for lesson in lessons %}
+        {% set date_time_cell %}
+        <div class="text-sm text-gray-900">
+            {{ lesson.start_time.strftime('%d/%m/%Y') }}
+        </div>
+        <div class="text-sm text-gray-500">
+            {{ lesson.start_time.strftime('%H:%M') }} - {{ lesson.end_time.strftime('%H:%M') }}
+        </div>
+        {% endset %}
+        {% set student_cell %}{{ student_cell(lesson.student_name, lesson.student_email, url_for('students_views.student_detail', student_id=lesson.student_id), lesson.student_name[0]) }}{% endset %}
+        {% set teacher_cell %}
+        <div class="text-sm text-gray-900">{{ lesson.teacher_name or 'Não atribuído' }}</div>
+        {% endset %}
+        {% set instrument_cell %}
+        <div class="text-sm text-gray-900">{{ lesson.instrument or 'N/A' }}</div>
+        {% endset %}
+        {% set status_cell %}{{ status_badge(lesson.status) }}{% endset %}
+        {% set actions_cell %}
+        <div class="flex items-center space-x-2">
+            <a href="{{ url_for('lessons_views.lesson_details', lesson_id=lesson.id) }}"
+               class="text-primary-600 hover:text-primary-900 text-sm">
+                Ver Detalhes
+            </a>
+            {% if lesson.status == 'scheduled' %}
+            <form method="POST" action="{{ url_for('lessons_views.mark_attendance', lesson_id=lesson.id) }}" class="inline">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
+                <button type="submit" class="text-green-600 hover:text-green-900 text-sm">
+                    Marcar Presença
+                </button>
+            </form>
+            {% endif %}
+        </div>
+        {% endset %}
+        {% set row = [date_time_cell, student_cell, teacher_cell, instrument_cell, status_cell, actions_cell] %}
+        {% set _ = rows.append(row) %}
+    {% endfor %}
+
+    {{ table(headers, rows, 'Nenhuma aula encontrada') }}
+
+    <!-- Pagination -->
+    {% if pagination.has_prev or pagination.has_next %}
+    <div class="bg-white px-4 py-3 flex items-center justify-between border-t border-gray-200 sm:px-6">
+        <div class="flex-1 flex justify-between sm:hidden">
+            {% if pagination.has_prev %}
+            <a href="{{ url_for('lessons_views.list_lessons', page=pagination.prev_num, **filters) }}"
+               class="relative inline-flex items-center px-4 py-2 border border-gray-300 text-sm font-medium rounded-md text-gray-700 bg-white hover:bg-gray-50">
+                Anterior
+            </a>
+            {% endif %}
+            {% if pagination.has_next %}
+            <a href="{{ url_for('lessons_views.list_lessons', page=pagination.next_num, **filters) }}"
+               class="ml-3 relative inline-flex items-center px-4 py-2 border border-gray-300 text-sm font-medium rounded-md text-gray-700 bg-white hover:bg-gray-50">
+                Próximo
+            </a>
+            {% endif %}
+        </div>
+        <div class="hidden sm:flex-1 sm:flex sm:items-center sm:justify-between">
+            <div>
+                <p class="text-sm text-gray-700">
+                    Mostrando
+                    <span class="font-medium">{{ pagination.page * pagination.per_page - pagination.per_page + 1 }}</span>
+                    a
+                    <span class="font-medium">{{ min(pagination.page * pagination.per_page, pagination.total) }}</span>
+                    de
+                    <span class="font-medium">{{ pagination.total }}</span>
+                    resultados
+                </p>
+            </div>
+            <div>
+                <nav class="relative z-0 inline-flex rounded-md shadow-sm -space-x-px" aria-label="Pagination">
+                    {% if pagination.has_prev %}
+                    <a href="{{ url_for('lessons_views.list_lessons', page=pagination.prev_num, **filters) }}"
+                       class="relative inline-flex items-center px-2 py-2 rounded-l-md border border-gray-300 bg-white text-sm font-medium text-gray-500 hover:bg-gray-50">
+                        <span class="sr-only">Anterior</span>
+                        <svg class="h-5 w-5" fill="currentColor" viewBox="0 0 20 20">
+                            <path fill-rule="evenodd" d="M12.707 5.293a1 1 0 010 1.414L9.414 10l3.293 3.293a1 1 0 01-1.414 1.414l-4-4a1 1 0 010-1.414l4-4a1 1 0 011.414 0z" clip-rule="evenodd" />
+                        </svg>
+                    </a>
+                    {% endif %}
+
+                    {% for page_num in pagination.iter_pages() %}
+                        {% if page_num %}
+                            {% if page_num == pagination.page %}
+                            <span class="relative inline-flex items-center px-4 py-2 border border-primary-500 bg-primary-50 text-sm font-medium text-primary-600">
+                                {{ page_num }}
+                            </span>
+                            {% else %}
+                            <a href="{{ url_for('lessons_views.list_lessons', page=page_num, **filters) }}"
+                               class="relative inline-flex items-center px-4 py-2 border border-gray-300 bg-white text-sm font-medium text-gray-700 hover:bg-gray-50">
+                                {{ page_num }}
+                            </a>
+                            {% endif %}
+                        {% else %}
+                            <span class="relative inline-flex items-center px-4 py-2 border border-gray-300 bg-white text-sm font-medium text-gray-700">...</span>
+                        {% endif %}
+                    {% endfor %}
+
+                    {% if pagination.has_next %}
+                    <a href="{{ url_for('lessons_views.list_lessons', page=pagination.next_num, **filters) }}"
+                       class="relative inline-flex items-center px-2 py-2 rounded-r-md border border-gray-300 bg-white text-sm font-medium text-gray-500 hover:bg-gray-50">
+                        <span class="sr-only">Próximo</span>
+                        <svg class="h-5 w-5" fill="currentColor" viewBox="0 0 20 20">
+                            <path fill-rule="evenodd" d="M7.293 14.707a1 1 0 010-1.414L10.586 10 7.293 6.707a1 1 0 011.414-1.414l4 4a1 1 0 010 1.414l-4 4a1 1 0 01-1.414 0z" clip-rule="evenodd" />
+                        </svg>
+                    </a>
+                    {% endif %}
+                </nav>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+</div>
+
+<!-- Create Lesson Modal Placeholder -->
+<div x-data="{ open: false }" x-show="open" x-transition @open-create-lesson-modal.window="open = true" @close-create-lesson-modal.window="open = false">
+    <!-- Modal will be implemented -->
+</div>
+{% endblock %}

@@ -1,0 +1,232 @@
+{% extends "base.html" %}
+
+{% block title %}Destaques de Cursos • Sol Maior{% endblock %}
+{% block page_title %}Destaques de Cursos{% endblock %}
+
+{% block content %}
+<div class="space-y-8">
+    <!-- Create Highlight -->
+    <div class="bg-white shadow rounded-lg">
+        <div class="px-6 py-4 border-b border-gray-200">
+            <h2 class="text-lg font-semibold text-gray-900">Novo Destaque</h2>
+            <p class="text-sm text-gray-600">Selecione um curso e personalize o card exibido na landing page.</p>
+        </div>
+        <form method="POST" class="p-6 space-y-4">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <input type="hidden" name="action" value="create">
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div>
+                    <label class="block text-sm font-medium text-gray-700">Curso</label>
+                    <select name="course_id" required
+                            class="mt-1 block w-full border-gray-300 rounded-md shadow-sm focus:ring-primary-500 focus:border-primary-500 sm:text-sm">
+                        <option value="">Selecione...</option>
+                        {% for course in courses %}
+                        <option value="{{ course.id }}">{{ course.name }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700">Headline</label>
+                    <input name="headline" required
+                           class="mt-1 block w-full border-gray-300 rounded-md shadow-sm focus:ring-primary-500 focus:border-primary-500 sm:text-sm"
+                           placeholder="Ex: Aprenda piano em 3 meses">
+                </div>
+                <div class="md:col-span-2">
+                    <label class="block text-sm font-medium text-gray-700">Descrição</label>
+                    <textarea name="description" rows="3"
+                              class="mt-1 block w-full border-gray-300 rounded-md shadow-sm focus:ring-primary-500 focus:border-primary-500 sm:text-sm"></textarea>
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700">Ordem de exibição</label>
+                    <input name="display_order" type="number" value="0"
+                           class="mt-1 block w-full border-gray-300 rounded-md shadow-sm focus:ring-primary-500 focus:border-primary-500 sm:text-sm">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700">Status inicial</label>
+                    <select name="status"
+                            class="mt-1 block w-full border-gray-300 rounded-md shadow-sm focus:ring-primary-500 focus:border-primary-500 sm:text-sm">
+                        {% for status in statuses %}
+                            <option value="{{ status.value }}">{{ status.name|replace('_', ' ')|title }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+            </div>
+            <div class="flex justify-end">
+                <button type="submit"
+                        class="inline-flex items-center px-4 py-2 border border-transparent text-sm font-medium rounded-md text-white bg-primary-600 hover:bg-primary-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary-500">
+                    Criar destaque
+                </button>
+            </div>
+        </form>
+    </div>
+
+    <!-- Existing Highlights -->
+    <div class="bg-white shadow rounded-lg">
+        <div class="px-6 py-4 border-b border-gray-200">
+            <h2 class="text-lg font-semibold text-gray-900">Destaques existentes</h2>
+            <p class="text-sm text-gray-600">Atualize os cards ou altere a ordem de exibição.</p>
+        </div>
+        <div id="highlight-sortable" data-update-url="{{ url_for('portal_management.reorder_highlights') }}" class="divide-y divide-gray-200">
+            {% for highlight in highlights %}
+            <div class="p-6" data-highlight-id="{{ highlight.id }}">
+                <form method="POST" enctype="multipart/form-data" class="space-y-4">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <input type="hidden" name="highlight_id" value="{{ highlight.id }}">
+
+                    <div class="flex flex-wrap items-center justify-between gap-3">
+                        <div class="flex items-center gap-2">
+                            <span class="drag-handle cursor-move text-gray-400">
+                                <i class="fas fa-grip-vertical"></i>
+                            </span>
+                            <div>
+                                <h3 class="text-base font-semibold text-gray-900">
+                                    {{ courses_map.get(highlight.course_id).name if courses_map.get(highlight.course_id) else 'Curso removido' }}
+                                </h3>
+                                <p class="text-sm text-gray-500">
+                                    Status:
+                                    <span class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium
+                                        {% if highlight.status.value == 'published' %}bg-emerald-100 text-emerald-800
+                                        {% else %}bg-gray-100 text-gray-800{% endif %}">
+                                        {{ highlight.status.value|replace('_', ' ')|title }}
+                                    </span>
+                                </p>
+                            </div>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <button type="submit" name="action" value="{{ 'unpublish' if highlight.status.value == 'published' else 'publish' }}"
+                                    class="inline-flex items-center px-3 py-2 border border-gray-300 rounded-md text-sm font-medium bg-white text-gray-700 hover:bg-gray-50">
+                                {{ 'Mover para rascunho' if highlight.status.value == 'published' else 'Publicar' }}
+                            </button>
+                            <button type="submit" name="action" value="delete"
+                                    onclick="return confirm('Remover este destaque?');"
+                                    class="inline-flex items-center px-3 py-2 border border-red-300 rounded-md text-sm font-medium bg-white text-red-600 hover:bg-red-50">
+                                Excluir
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700">Curso</label>
+                            <select name="course_id"
+                                    class="mt-1 block w-full border-gray-300 rounded-md shadow-sm focus:ring-primary-500 focus:border-primary-500 sm:text-sm">
+                                {% for course in courses %}
+                                <option value="{{ course.id }}" {% if highlight.course_id == course.id %}selected{% endif %}>
+                                    {{ course.name }}
+                                </option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700">Headline</label>
+                            <input name="headline" value="{{ highlight.headline }}"
+                                   class="mt-1 block w-full border-gray-300 rounded-md shadow-sm focus:ring-primary-500 focus:border-primary-500 sm:text-sm">
+                        </div>
+                        <div class="md:col-span-2">
+                            <label class="block text-sm font-medium text-gray-700">Descrição</label>
+                            <textarea name="description" rows="3"
+                                      class="mt-1 block w-full border-gray-300 rounded-md shadow-sm focus:ring-primary-500 focus:border-primary-500 sm:text-sm">{{ highlight.description or '' }}</textarea>
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700">Ordem de exibição</label>
+                            <div class="flex items-center gap-2 mt-1">
+                                <button type="submit" name="action" value="move_up"
+                                        class="inline-flex items-center px-3 py-2 border border-gray-300 rounded-md text-sm font-medium bg-white text-gray-700 hover:bg-gray-50">
+                                    ↑
+                                </button>
+                                <button type="submit" name="action" value="move_down"
+                                        class="inline-flex items-center px-3 py-2 border border-gray-300 rounded-md text-sm font-medium bg-white text-gray-700 hover:bg-gray-50">
+                                    ↓
+                                </button>
+                                <input name="display_order" type="number" value="{{ highlight.display_order or 0 }}"
+                                       class="flex-1 border-gray-300 rounded-md shadow-sm focus:ring-primary-500 focus:border-primary-500 sm:text-sm">
+                            </div>
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700">Status</label>
+                            <select name="status"
+                                    class="mt-1 block w-full border-gray-300 rounded-md shadow-sm focus:ring-primary-500 focus:border-primary-500 sm:text-sm">
+                                {% for status in statuses %}
+                                    <option value="{{ status.value }}" {% if status == highlight.status %}selected{% endif %}>
+                                        {{ status.name|replace('_', ' ')|title }}
+                                    </option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700">Imagem</label>
+                            {% if highlight.media %}
+                                <div class="flex items-center gap-3 mt-1">
+                                    <img src="{{ highlight.media.file_url }}" alt="Mídia" class="h-16 w-24 object-cover rounded-md border">
+                                </div>
+                            {% else %}
+                                <p class="mt-1 text-sm text-gray-500">Sem imagem. Recomendado 600x400 px.</p>
+                            {% endif %}
+                            <div class="border-2 border-dashed border-gray-300 rounded-lg px-4 py-4 text-center mt-3">
+                                <p class="text-sm text-gray-600">Faça upload de uma imagem (JPG/PNG até 2MB)</p>
+                                <label class="mt-3 inline-flex items-center px-4 py-2 bg-white text-sm font-medium text-gray-700 border border-gray-300 rounded-md shadow-sm hover:bg-gray-50 cursor-pointer">
+                                    <i class="fas fa-upload mr-2"></i> Selecionar arquivo
+                                    <input type="file" accept="image/*" name="file" class="hidden">
+                                </label>
+                                <div class="mt-3">
+                                    <button type="submit" name="action" value="upload"
+                                            class="inline-flex items-center px-4 py-2 border border-transparent text-sm font-medium rounded-md text-white bg-primary-600 hover:bg-primary-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary-500">
+                                        Enviar imagem
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="flex justify-end">
+                        <button type="submit" name="action" value="update"
+                                class="inline-flex items-center px-4 py-2 border border-transparent text-sm font-medium rounded-md text-white bg-primary-600 hover:bg-primary-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary-500">
+                            Salvar alterações
+                        </button>
+                    </div>
+                </form>
+            </div>
+            {% else %}
+            <div class="p-6 text-center text-gray-500">
+                Nenhum destaque cadastrado.
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+{{ super() }}
+<script src="https://cdn.jsdelivr.net/npm/sortablejs@1.15.0/Sortable.min.js"></script>
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+    const container = document.getElementById('highlight-sortable');
+    if (!container) return;
+
+    Sortable.create(container, {
+        handle: '.drag-handle',
+        animation: 150,
+        onEnd: async () => {
+            const ids = Array.from(container.querySelectorAll('[data-highlight-id]'))
+                .map((el) => el.dataset.highlightId);
+            const formData = new FormData();
+            formData.append('order', ids.join(','));
+            const csrfInput = container.querySelector('input[name="csrf_token"]');
+            if (csrfInput) {
+                formData.append('csrf_token', csrfInput.value);
+            }
+            try {
+                await fetch(container.dataset.updateUrl, {
+                    method: 'POST',
+                    body: formData,
+                });
+            } catch (error) {
+                console.error('Erro ao atualizar ordem dos destaques', error);
+            }
+        }
+    });
+});
+</script>
+{% endblock %}
+

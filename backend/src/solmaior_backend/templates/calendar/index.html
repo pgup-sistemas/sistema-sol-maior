@@ -1,0 +1,669 @@
+{% extends "base.html" %}
+
+{% block title %}Calendário - SolMaior{% endblock %}
+
+{% block extra_css %}
+<style>
+/* Corrige layout full width */
+.max-w-7xl { max-width: none !important; }
+.mx-auto { margin-left: auto !important; margin-right: auto !important; }
+.px-4, .sm\:px-6, .md\:px-8 { padding-left: 0 !important; padding-right: 0 !important; }
+
+/* Container principal */
+.calendar-container {
+    width: 100%;
+    padding: 20px;
+    box-sizing: border-box;
+}
+.calendar-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 20px;
+    padding: 20px;
+    background: white;
+    border-radius: 10px;
+    box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+    flex-wrap: wrap;
+    gap: 1rem 1.5rem;
+}
+.calendar-title {
+    font-size: 2rem;
+    font-weight: 600;
+    color: #1f2937;
+    margin: 0;
+}
+.calendar-heading {
+    display: flex;
+    flex-direction: column;
+    gap: 0.4rem;
+    min-width: 220px;
+}
+.calendar-heading p {
+    color: #6b7280;
+    font-size: 0.82rem;
+    margin: 0;
+}
+.calendar-actions {
+    display: flex;
+    gap: 0.6rem;
+}
+.calendar-actions .btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    padding: 0.45rem 0.85rem;
+    border-radius: 0.5rem;
+    font-size: 0.82rem;
+    font-weight: 600;
+    letter-spacing: 0.01em;
+    transition: transform 0.15s ease, box-shadow 0.15s ease, background 0.2s ease;
+}
+.calendar-actions .btn svg {
+    width: 1rem;
+    height: 1rem;
+}
+.calendar-actions .btn:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 8px 18px rgba(59, 130, 246, 0.18);
+}
+.calendar-actions .btn-secondary:hover {
+    box-shadow: 0 8px 18px rgba(107, 114, 128, 0.15);
+}
+.calendar-filters {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem 1rem;
+    align-items: center;
+}
+.filter-group {
+    display: flex;
+    flex-direction: column;
+    gap: 0.2rem;
+}
+.filter-label {
+    font-size: 0.68rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    color: #6b7280;
+    letter-spacing: 0.15em;
+}
+.filter-select {
+    min-width: 165px;
+    padding: 0.4rem 0.65rem;
+    border-radius: 0.6rem;
+    border: 1px solid #d1d5db;
+    background-color: #f9fafb;
+    color: #1f2937;
+    font-size: 0.88rem;
+    transition: border-color 0.2s ease, box-shadow 0.2s ease, background-color 0.2s ease;
+}
+.filter-select:focus {
+    outline: none;
+    border-color: #2563eb;
+    background-color: #ffffff;
+    box-shadow: 0 0 0 3px rgba(59,130,246,0.12);
+}
+.filter-actions {
+    display: flex;
+    gap: 0.45rem;
+    align-items: flex-end;
+}
+.filter-reset {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    padding: 0.35rem 0.75rem;
+    border-radius: 0.5rem;
+    border: 1px solid transparent;
+    background-color: rgba(59,130,246,0.1);
+    color: #1d4ed8;
+    font-weight: 600;
+    font-size: 0.78rem;
+    cursor: pointer;
+    transition: all 0.2s ease;
+}
+.filter-reset:hover {
+    background-color: rgba(59,130,246,0.18);
+}
+.filter-reset svg {
+    width: 0.85rem;
+    height: 0.85rem;
+}
+.btn-primary,
+.btn-secondary,
+.btn-danger {
+    border: none;
+    cursor: pointer;
+    font-weight: 600;
+    border-radius: 0.5rem;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    transition: transform 0.15s ease, box-shadow 0.15s ease, background 0.2s ease;
+}
+.btn-primary {
+    background: linear-gradient(135deg, #2563eb, #3b82f6);
+    color: white;
+    padding: 0.45rem 0.95rem;
+    font-size: 0.82rem;
+}
+.btn-primary:hover {
+    background: linear-gradient(135deg, #1d4ed8, #2563eb);
+}
+.btn-secondary {
+    background: #f3f4f6;
+    color: #1f2937;
+    padding: 0.45rem 0.9rem;
+    font-size: 0.8rem;
+    border: 1px solid #e5e7eb;
+}
+.btn-secondary:hover {
+    background: #e5e7eb;
+    color: #111827;
+}
+.btn-danger {
+    background: linear-gradient(135deg, #dc2626, #ef4444);
+    color: white;
+    padding: 0.4rem 0.9rem;
+    font-size: 0.8rem;
+}
+.btn-danger:hover {
+    background: linear-gradient(135deg, #b91c1c, #dc2626);
+}
+
+#calendar {
+    background: white;
+    border-radius: 10px;
+    box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+    padding: 20px;
+}
+
+/* Estilos de eventos */
+.fc-event.lesson { background: linear-gradient(135deg, #10b981, #059669); }
+.fc-event.event { background: linear-gradient(135deg, #3b82f6, #2563eb); }
+.fc-event.meeting { background: linear-gradient(135deg, #f59e0b, #d97706); }
+
+/* Modal */
+.modal {
+    display: none;
+    position: fixed;
+    inset: 0;
+    z-index: 1000;
+    background-color: rgba(17, 24, 39, 0.55);
+    backdrop-filter: blur(2px);
+    align-items: center;
+    justify-content: center;
+    padding: 1.5rem;
+    overflow-y: auto;
+}
+.modal.show {
+    display: flex;
+}
+.modal-content {
+    width: 100%;
+    max-width: 640px;
+    background-color: #ffffff;
+    border-radius: 12px;
+    box-shadow: 0 20px 45px rgba(15, 23, 42, 0.25);
+    animation: modalFadeIn 0.25s ease-out;
+    overflow: hidden;
+}
+@keyframes modalFadeIn {
+    from {
+        opacity: 0;
+        transform: translate3d(0, 24px, 0);
+    }
+    to {
+        opacity: 1;
+        transform: translate3d(0, 0, 0);
+    }
+}
+.modal-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 1.25rem 1.75rem;
+    border-bottom: 1px solid #e5e7eb;
+    background: linear-gradient(135deg, rgba(59,130,246,0.08), rgba(7,89,133,0.06));
+}
+.modal-header h2 {
+    font-size: 1.125rem;
+    font-weight: 600;
+    color: #1f2937;
+    margin: 0;
+}
+.close-btn {
+    border: none;
+    background: none;
+    color: #6b7280;
+    cursor: pointer;
+    border-radius: 9999px;
+    padding: 0.25rem;
+    transition: all 0.2s ease;
+}
+.close-btn:hover {
+    color: #374151;
+    background-color: rgba(107, 114, 128, 0.12);
+}
+.modal-body {
+    padding: 1.5rem 1.75rem;
+    max-height: 70vh;
+    overflow-y: auto;
+}
+.form-group { margin-bottom: 1rem; }
+.form-label {
+    font-weight: 600;
+    margin-bottom: 0.35rem;
+    display: block;
+    color: #4b5563;
+    font-size: 0.9rem;
+}
+.form-control,
+.form-select,
+.form-textarea {
+    width: 100%;
+    padding: 0.65rem 0.8rem;
+    border: 1px solid #d1d5db;
+    border-radius: 0.75rem;
+    font-size: 0.95rem;
+    transition: all 0.2s ease;
+    background-color: #f9fafb;
+}
+.form-control:focus,
+.form-select:focus,
+.form-textarea:focus {
+    outline: none;
+    border-color: #3b82f6;
+    background-color: #ffffff;
+    box-shadow: 0 0 0 3px rgba(59,130,246,0.15);
+}
+.form-textarea {
+    min-height: 110px;
+    resize: vertical;
+}
+.form-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1rem;
+}
+.modal-footer {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+    justify-content: flex-end;
+    padding: 1.25rem 1.75rem 1.75rem;
+    border-top: 1px solid #e5e7eb;
+    background-color: #f9fafb;
+}
+.modal-footer .btn-primary,
+.modal-footer .btn-secondary,
+.modal-footer .btn-danger {
+    min-width: 130px;
+    justify-content: center;
+}
+
+/* Loading */
+.loading-overlay {
+    position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+    background: rgba(255,255,255,0.8); display: none;
+    justify-content: center; align-items: center; z-index: 2000;
+}
+.loading-spinner {
+    width: 40px; height: 40px;
+    border: 4px solid #e5e7eb;
+    border-top: 4px solid #3b82f6;
+    border-radius: 50%;
+    animation: spin 1s linear infinite;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+
+@media (max-width: 1024px) {
+    .calendar-header {
+        flex-direction: column;
+        align-items: stretch;
+    }
+    .calendar-actions {
+        justify-content: flex-start;
+    }
+}
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="calendar-container">
+    <div class="calendar-header">
+        <div class="calendar-heading">
+            <h1 class="calendar-title">📅 Calendário de Aulas e Eventos</h1>
+            <p>Filtre por professor ou sala para gerenciar a disponibilidade.</p>
+        </div>
+        <div class="calendar-filters">
+            <div class="filter-group">
+                <label for="teacherFilter" class="filter-label">Professor</label>
+                <select id="teacherFilter" class="filter-select">
+                    <option value="">Todos os professores</option>
+                    {% if teachers %}
+                        {% for teacher in teachers %}
+                        <option value="{{ teacher.id }}">{{ teacher.name }}</option>
+                        {% endfor %}
+                    {% endif %}
+                </select>
+            </div>
+            <div class="filter-group">
+                <label for="roomFilter" class="filter-label">Sala</label>
+                <select id="roomFilter" class="filter-select">
+                    <option value="">Todas as salas</option>
+                    {% if rooms %}
+                        {% for room in rooms %}
+                        <option value="{{ room.id }}">{{ room.name }}{% if room.code %} ({{ room.code }}){% endif %}</option>
+                        {% endfor %}
+                    {% endif %}
+                </select>
+            </div>
+            <div class="filter-actions">
+                <button id="clearFiltersBtn" type="button" class="filter-reset">
+                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor">
+                        <path d="M6 10a4 4 0 118 0 4 4 0 01-8 0zm9.707-4.707l-1.414 1.414A6 6 0 0116 10a6 6 0 11-11.293-3.293L3.293 5.293 4.707 3.879l12 12-1.414 1.414-1.52-1.52A6 6 0 0110 16a6 6 0 01-6-6c0-1.295.41-2.494 1.107-3.477l-1.53-1.53L4.707 3.88l1.466 1.466A6 6 0 0116 10c0-.796-.155-1.556-.44-2.25l1.147-1.147-1-1.31z"/>
+                    </svg>
+                    Limpar filtros
+                </button>
+            </div>
+        </div>
+        <div class="calendar-actions">
+            <button id="createEventBtn" class="btn btn-primary">
+                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor">
+                    <path fill-rule="evenodd" d="M10 3a1 1 0 011 1v5h5a1 1 0 110 2h-5v5a1 1 0 11-2 0v-5H4a1 1 0 110-2h5V4a1 1 0 011-1z" clip-rule="evenodd" />
+                </svg>
+                Novo Evento
+            </button>
+            <button id="refreshBtn" class="btn btn-secondary">
+                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor">
+                    <path fill-rule="evenodd" d="M4 4a8 8 0 0113.657 2.657.75.75 0 01-1.414.414A6.5 6.5 0 105.5 15H7a.75.75 0 010 1.5H4a1 1 0 01-1-1v-3a.75.75 0 011.5 0v1.635A8 8 0 014 4zm12 8a.75.75 0 011.5 0v3a1 1 0 01-1 1h-3a.75.75 0 010-1.5h1.5A6.5 6.5 0 106.757 5.071a.75.75 0 11-1.414-.414A8 8 0 1116 12z" clip-rule="evenodd" />
+                </svg>
+                Atualizar
+            </button>
+        </div>
+    </div>
+
+    <div id="calendar"></div>
+</div>
+
+<!-- Modal -->
+<div id="eventModal" class="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <div class="modal-content">
+        <div class="modal-header">
+            <h2 id="modalTitle" class="modal-title">Novo Evento</h2>
+            <button type="button" class="close-btn" id="closeModalBtn" aria-label="Fechar modal">
+                <svg class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+                </svg>
+            </button>
+        </div>
+        <div class="modal-body">
+            <form id="eventForm">
+                <div class="form-group">
+                    <label class="form-label">Título *</label>
+                    <input id="eventTitle" type="text" name="title" class="form-control" required>
+                </div>
+
+                <div class="form-row">
+                    <div class="form-group">
+                        <label class="form-label">Início *</label>
+                        <input id="eventStart" type="datetime-local" name="start_time" class="form-control" required>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Fim *</label>
+                        <input id="eventEnd" type="datetime-local" name="end_time" class="form-control" required>
+                    </div>
+                </div>
+
+                <div class="form-row">
+                    <div class="form-group">
+                        <label class="form-label">Tipo</label>
+                        <select id="eventType" class="form-select">
+                            <option value="lesson">Aula</option>
+                            <option value="event">Evento</option>
+                            <option value="meeting">Reunião</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Status</label>
+                        <select id="eventStatus" class="form-select">
+                            <option value="scheduled">Agendado</option>
+                            <option value="confirmed">Confirmado</option>
+                            <option value="cancelled">Cancelado</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label">Descrição</label>
+                    <textarea id="eventDescription" class="form-textarea"></textarea>
+                </div>
+
+                <div class="form-row">
+                    <div class="form-group">
+                        <label class="form-label">Local</label>
+                        <input id="eventLocation" type="text" class="form-control">
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Cor</label>
+                        <input id="eventColor" type="color" class="form-control" value="#3b82f6">
+                    </div>
+                </div>
+
+                <input type="hidden" id="eventId">
+            </form>
+        </div>
+        <div class="modal-footer">
+            <button id="deleteEventBtn" class="btn-danger hidden" type="button">🗑️ Excluir</button>
+            <button id="cancelBtn" class="btn-secondary" type="button">Cancelar</button>
+            <button id="saveEventBtn" class="btn-primary" type="button">💾 Salvar</button>
+        </div>
+    </div>
+</div>
+
+<div id="loadingOverlay" class="loading-overlay">
+    <div class="loading-spinner"></div>
+</div>
+
+<div id="flashMessages" style="position:fixed;top:20px;right:20px;z-index:3000;"></div>
+{% endblock %}
+
+{% block extra_js %}
+{{ super() }}
+<script src="https://cdn.jsdelivr.net/npm/@fullcalendar/core@6.1.10/index.global.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@fullcalendar/daygrid@6.1.10/index.global.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@fullcalendar/timegrid@6.1.10/index.global.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@fullcalendar/interaction@6.1.10/index.global.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@fullcalendar/core@6.1.10/locales-all.global.min.js"></script>
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+    const calendarEl = document.getElementById('calendar');
+    const teacherFilter = document.getElementById('teacherFilter');
+    const roomFilter = document.getElementById('roomFilter');
+    const clearFiltersBtn = document.getElementById('clearFiltersBtn');
+
+    const calendar = new FullCalendar.Calendar(calendarEl, {
+        locale: 'pt-br',
+        timeZone: 'America/Sao_Paulo',
+        initialView: 'timeGridWeek',
+        headerToolbar: {
+            left: 'prev,next today',
+            center: 'title',
+            right: 'dayGridMonth,timeGridWeek,timeGridDay'
+        },
+        events: async function(fetchInfo, successCallback, failureCallback) {
+            const params = new URLSearchParams({
+                start: fetchInfo.startStr,
+                end: fetchInfo.endStr
+            });
+
+            if (teacherFilter && teacherFilter.value) {
+                params.append('teacher_id', teacherFilter.value);
+            }
+
+            if (roomFilter && roomFilter.value) {
+                params.append('room_id', roomFilter.value);
+            }
+
+            try {
+                const response = await fetch(`/calendar/events?${params.toString()}`, {
+                    headers: { 'Accept': 'application/json' }
+                });
+                if (!response.ok) {
+                    throw new Error('Erro ao carregar eventos');
+                }
+                const data = await response.json();
+                successCallback(data);
+            } catch (error) {
+                console.error('Falha ao carregar eventos do calendário', error);
+                if (typeof failureCallback === 'function') {
+                    failureCallback(error);
+                }
+            }
+        },
+        eventClick(info) {
+            editEvent(info.event);
+        },
+        dateClick(info) {
+            createEventAt(info.date);
+        },
+        eventDidMount(info) {
+            const type = info.event.extendedProps.event_type;
+            if (type) info.el.classList.add(type);
+        }
+    });
+    calendar.render();
+
+    const modal = document.getElementById('eventModal');
+    const closeBtn = document.getElementById('closeModalBtn');
+    const cancelBtn = document.getElementById('cancelBtn');
+    const saveBtn = document.getElementById('saveEventBtn');
+    const deleteBtn = document.getElementById('deleteEventBtn');
+    const eventForm = document.getElementById('eventForm');
+    const modalTitle = document.getElementById('modalTitle');
+    const titleField = document.getElementById('eventTitle');
+    const startField = document.getElementById('eventStart');
+    const endField = document.getElementById('eventEnd');
+    const typeField = document.getElementById('eventType');
+    const statusField = document.getElementById('eventStatus');
+    const descriptionField = document.getElementById('eventDescription');
+    const locationField = document.getElementById('eventLocation');
+    const colorField = document.getElementById('eventColor');
+
+    document.getElementById('createEventBtn').addEventListener('click', createEvent);
+    document.getElementById('refreshBtn').addEventListener('click', () => calendar.refetchEvents());
+
+    const handleFilterChange = () => {
+        calendar.refetchEvents();
+    };
+
+    if (teacherFilter) {
+        teacherFilter.addEventListener('change', handleFilterChange);
+    }
+
+    if (roomFilter) {
+        roomFilter.addEventListener('change', handleFilterChange);
+    }
+
+    if (clearFiltersBtn) {
+        clearFiltersBtn.addEventListener('click', () => {
+            if (teacherFilter) teacherFilter.value = '';
+            if (roomFilter) roomFilter.value = '';
+            calendar.refetchEvents();
+        });
+    }
+
+    let currentEvent = null;
+
+    function createEvent() {
+        currentEvent = null;
+        modalTitle.textContent = 'Novo Evento';
+        eventForm.reset();
+        colorField.value = '#3b82f6';
+        deleteBtn.classList.add('hidden');
+        openModal();
+    }
+
+    function createEventAt(date) {
+        createEvent();
+        const start = new Date(date);
+        const end = new Date(date);
+        end.setHours(end.getHours() + 1);
+        startField.value = start.toISOString().slice(0,16);
+        endField.value = end.toISOString().slice(0,16);
+    }
+
+    function editEvent(event) {
+        currentEvent = event;
+        modalTitle.textContent = 'Editar Evento';
+        deleteBtn.classList.remove('hidden');
+        titleField.value = event.title || '';
+        startField.value = event.startStr ? event.startStr.slice(0,16) : '';
+        endField.value = event.endStr ? event.endStr.slice(0,16) : '';
+        typeField.value = event.extendedProps.event_type || 'lesson';
+        statusField.value = event.extendedProps.status || 'scheduled';
+        descriptionField.value = event.extendedProps.description || '';
+        locationField.value = event.extendedProps.location || '';
+        colorField.value = event.backgroundColor || '#3b82f6';
+        openModal();
+    }
+
+    function openModal() {
+        modal.classList.add('show');
+        document.body.classList.add('overflow-hidden');
+        setTimeout(() => {
+            document.getElementById('eventTitle')?.focus();
+        }, 100);
+    }
+
+    function closeModal() {
+        modal.classList.remove('show');
+        document.body.classList.remove('overflow-hidden');
+    }
+
+    saveBtn.onclick = async () => {
+        const data = {
+            title: titleField.value,
+            start_time: startField.value,
+            end_time: endField.value,
+            event_type: typeField.value,
+            status: statusField.value,
+            description: descriptionField.value,
+            location: locationField.value,
+            color_hex: colorField.value
+        };
+        await fetch(currentEvent ? `/calendar/events/${currentEvent.id}` : '/calendar/events', {
+            method: currentEvent ? 'PUT' : 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(data)
+        });
+        calendar.refetchEvents();
+        closeModal();
+    };
+
+    if (deleteBtn) {
+        deleteBtn.addEventListener('click', async () => {
+            if (!currentEvent) return;
+            await fetch(`/calendar/events/${currentEvent.id}`, { method: 'DELETE' });
+            calendar.refetchEvents();
+            closeModal();
+        });
+    }
+
+    cancelBtn.addEventListener('click', closeModal);
+    closeBtn.addEventListener('click', closeModal);
+    modal.addEventListener('click', (event) => {
+        if (event.target === modal) {
+            closeModal();
+        }
+    });
+    document.addEventListener('keydown', (event) => {
+        if (event.key === 'Escape' && modal.classList.contains('show')) {
+            closeModal();
+        }
+    });
+});
+</script>
+{% endblock %}

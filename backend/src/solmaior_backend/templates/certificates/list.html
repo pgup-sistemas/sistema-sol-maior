@@ -1,0 +1,230 @@
+{% extends "base.html" %}
+{% from 'components/table.html' import table %}
+
+{% block title %}Certificados • Sol Maior{% endblock %}
+
+{% block page_title %}Certificados{% endblock %}
+
+{% block page_header %}
+<div class="flex items-center justify-between">
+    <h1 class="text-2xl font-semibold text-gray-900">Certificados</h1>
+    <button type="button"
+            @click="$dispatch('open-generate-certificate-modal')"
+            class="inline-flex items-center px-4 py-2 border border-transparent text-sm font-medium rounded-md text-white bg-primary-600 hover:bg-primary-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary-500">
+        <svg class="-ml-1 mr-2 h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+        </svg>
+        Gerar Certificado
+    </button>
+</div>
+{% endblock %}
+
+{% block content %}
+<div class="space-y-6">
+    <!-- Filters -->
+    <div class="bg-white shadow rounded-lg">
+        <div class="px-4 py-5 sm:p-6">
+            <form method="GET" class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+                <div>
+                    <label for="certificate_type" class="block text-sm font-medium text-gray-700">Tipo</label>
+                    <select name="certificate_type" id="certificate_type" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-primary-500 focus:ring-primary-500 sm:text-sm">
+                        <option value="">Todos</option>
+                        <option value="completion" {% if filters.certificate_type == 'completion' %}selected{% endif %}>Conclusão</option>
+                        <option value="participation" {% if filters.certificate_type == 'participation' %}selected{% endif %}>Participação</option>
+                        <option value="achievement" {% if filters.certificate_type == 'achievement' %}selected{% endif %}>Mérito</option>
+                        <option value="attendance" {% if filters.certificate_type == 'attendance' %}selected{% endif %}>Frequência</option>
+                    </select>
+                </div>
+
+                <div>
+                    <label for="student_name" class="block text-sm font-medium text-gray-700">Nome do Aluno</label>
+                    <input type="text"
+                           name="student_name"
+                           id="student_name"
+                           value="{{ filters.student_name or '' }}"
+                           placeholder="Buscar por aluno..."
+                           class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-primary-500 focus:ring-primary-500 sm:text-sm">
+                </div>
+
+                <div>
+                    <label for="date_from" class="block text-sm font-medium text-gray-700">Data Inicial</label>
+                    <input type="date"
+                           name="date_from"
+                           id="date_from"
+                           value="{{ filters.date_from or '' }}"
+                           class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-primary-500 focus:ring-primary-500 sm:text-sm">
+                </div>
+
+                <div class="flex items-end space-x-2">
+                    <button type="submit" class="inline-flex items-center px-4 py-2 border border-transparent text-sm font-medium rounded-md text-white bg-primary-600 hover:bg-primary-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary-500">
+                        Filtrar
+                    </button>
+                    <a href="{{ url_for('certificates_views.list_certificates') }}" class="inline-flex items-center px-4 py-2 border border-gray-300 text-sm font-medium rounded-md text-gray-700 bg-white hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary-500">
+                        Limpar
+                    </a>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Certificates Table -->
+    {% set headers = ['Código', 'Aluno', 'Tipo', 'Emitido em', 'Status', 'Ações'] %}
+    {% set rows = [] %}
+    {% for certificate in certificates %}
+        {% set code_cell %}
+        <div class="text-sm font-mono font-medium text-gray-900">{{ certificate.code }}</div>
+        <div class="text-xs text-gray-500">ID: {{ certificate.id[:8] }}</div>
+        {% endset %}
+        {% set student_cell %}
+        <div class="flex items-center">
+            <div class="flex-shrink-0 h-8 w-8">
+                <div class="h-8 w-8 rounded-full bg-gray-200 flex items-center justify-center">
+                    <span class="text-xs font-medium text-gray-700">
+                        {{ certificate.student_name[0]|upper }}
+                    </span>
+                </div>
+            </div>
+            <div class="ml-3">
+                <div class="text-sm font-medium text-gray-900">
+                    {{ certificate.student_name }}
+                </div>
+                <div class="text-sm text-gray-500">
+                    {{ certificate.student_email }}
+                </div>
+            </div>
+        </div>
+        {% endset %}
+        {% set type_cell %}
+        <span class="inline-flex rounded-full px-2 py-1 text-xs font-semibold
+            {% if certificate.certificate_type == 'completion' %}bg-green-100 text-green-800
+            {% elif certificate.certificate_type == 'participation' %}bg-blue-100 text-blue-800
+            {% elif certificate.certificate_type == 'achievement' %}bg-purple-100 text-purple-800
+            {% elif certificate.certificate_type == 'attendance' %}bg-orange-100 text-orange-800
+            {% else %}bg-gray-100 text-gray-800{% endif %}">
+            {% if certificate.certificate_type == 'completion' %}Conclusão
+            {% elif certificate.certificate_type == 'participation' %}Participação
+            {% elif certificate.certificate_type == 'achievement' %}Mérito
+            {% elif certificate.certificate_type == 'attendance' %}Frequência
+            {% else %}{{ certificate.certificate_type|title }}{% endif %}
+        </span>
+        {% endset %}
+        {% set issued_cell %}
+        <div class="text-sm text-gray-900">
+            {{ certificate.issued_at.strftime('%d/%m/%Y') }}
+        </div>
+        <div class="text-sm text-gray-500">
+            {{ certificate.issued_by_name }}
+        </div>
+        {% endset %}
+        {% set status_cell %}
+        <span class="inline-flex rounded-full px-2 py-1 text-xs font-semibold bg-green-100 text-green-800">
+            Ativo
+        </span>
+        {% endset %}
+        {% set actions_cell %}
+        <div class="flex items-center space-x-2">
+            <a href="{{ url_for('certificates_views.download_certificate', certificate_id=certificate.id) }}"
+               class="text-primary-600 hover:text-primary-900 text-sm">
+                Download PDF
+            </a>
+            <button type="button"
+                    @click="copyCertificateLink('{{ certificate.code }}')"
+                    class="text-gray-600 hover:text-gray-900 text-sm">
+                Copiar Link
+            </button>
+        </div>
+        {% endset %}
+        {% set row = [code_cell, student_cell, type_cell, issued_cell, status_cell, actions_cell] %}
+        {% set _ = rows.append(row) %}
+    {% endfor %}
+
+    {{ table(headers, rows, 'Nenhum certificado encontrado') }}
+
+    <!-- Pagination -->
+    {% if pagination.has_prev or pagination.has_next %}
+    <div class="bg-white px-4 py-3 flex items-center justify-between border-t border-gray-200 sm:px-6">
+        <div class="flex-1 flex justify-between sm:hidden">
+            {% if pagination.has_prev %}
+            <a href="{{ url_for('certificates_views.list_certificates', page=pagination.prev_num, **filters) }}"
+               class="relative inline-flex items-center px-4 py-2 border border-gray-300 text-sm font-medium rounded-md text-gray-700 bg-white hover:bg-gray-50">
+                Anterior
+            </a>
+            {% endif %}
+            {% if pagination.has_next %}
+            <a href="{{ url_for('certificates_views.list_certificates', page=pagination.next_num, **filters) }}"
+               class="ml-3 relative inline-flex items-center px-4 py-2 border border-gray-300 text-sm font-medium rounded-md text-gray-700 bg-white hover:bg-gray-50">
+                Próximo
+            </a>
+            {% endif %}
+        </div>
+        <div class="hidden sm:flex-1 sm:flex sm:items-center sm:justify-between">
+            <div>
+                <p class="text-sm text-gray-700">
+                    Mostrando
+                    <span class="font-medium">{{ pagination.page * pagination.per_page - pagination.per_page + 1 }}</span>
+                    a
+                    <span class="font-medium">{{ min(pagination.page * pagination.per_page, pagination.total) }}</span>
+                    de
+                    <span class="font-medium">{{ pagination.total }}</span>
+                    resultados
+                </p>
+            </div>
+            <div>
+                <nav class="relative z-0 inline-flex rounded-md shadow-sm -space-x-px" aria-label="Pagination">
+                    {% if pagination.has_prev %}
+                    <a href="{{ url_for('certificates_views.list_certificates', page=pagination.prev_num, **filters) }}"
+                       class="relative inline-flex items-center px-2 py-2 rounded-l-md border border-gray-300 bg-white text-sm font-medium text-gray-500 hover:bg-gray-50">
+                        <span class="sr-only">Anterior</span>
+                        <svg class="h-5 w-5" fill="currentColor" viewBox="0 0 20 20">
+                            <path fill-rule="evenodd" d="M12.707 5.293a1 1 0 010 1.414L9.414 10l3.293 3.293a1 1 0 01-1.414 1.414l-4-4a1 1 0 010-1.414l4-4a1 1 0 011.414 0z" clip-rule="evenodd" />
+                        </svg>
+                    </a>
+                    {% endif %}
+
+                    {% for page_num in pagination.iter_pages() %}
+                        {% if page_num %}
+                            {% if page_num == pagination.page %}
+                            <span class="relative inline-flex items-center px-4 py-2 border border-primary-500 bg-primary-50 text-sm font-medium text-primary-600">
+                                {{ page_num }}
+                            </span>
+                            {% else %}
+                            <a href="{{ url_for('certificates_views.list_certificates', page=page_num, **filters) }}"
+                               class="relative inline-flex items-center px-4 py-2 border border-gray-300 bg-white text-sm font-medium text-gray-700 hover:bg-gray-50">
+                                {{ page_num }}
+                            </a>
+                            {% endif %}
+                        {% else %}
+                            <span class="relative inline-flex items-center px-4 py-2 border border-gray-300 bg-white text-sm font-medium text-gray-700">...</span>
+                        {% endif %}
+                    {% endfor %}
+
+                    {% if pagination.has_next %}
+                    <a href="{{ url_for('certificates_views.list_certificates', page=pagination.next_num, **filters) }}"
+                       class="relative inline-flex items-center px-2 py-2 rounded-r-md border border-gray-300 bg-white text-sm font-medium text-gray-500 hover:bg-gray-50">
+                        <span class="sr-only">Próximo</span>
+                        <svg class="h-5 w-5" fill="currentColor" viewBox="0 0 20 20">
+                            <path fill-rule="evenodd" d="M7.293 14.707a1 1 0 010-1.414L10.586 10 7.293 6.707a1 1 0 011.414-1.414l4 4a1 1 0 010 1.414l-4 4a1 1 0 01-1.414 0z" clip-rule="evenodd" />
+                        </svg>
+                    </a>
+                    {% endif %}
+                </nav>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+</div>
+
+<!-- Generate Certificate Modal Placeholder -->
+<div x-data="{ open: false }" x-show="open" x-transition @open-generate-certificate-modal.window="open = true" @close-generate-certificate-modal.window="open = false">
+    <!-- Modal will be implemented -->
+</div>
+
+<script>
+function copyCertificateLink(code) {
+    const url = `${window.location.origin}{{ url_for('certificates_views.public_certificate', certificate_code='') }}${code}`;
+    navigator.clipboard.writeText(url).then(() => {
+        alert('Link do certificado copiado para a área de transferência!');
+    });
+}
+</script>
+{% endblock %}

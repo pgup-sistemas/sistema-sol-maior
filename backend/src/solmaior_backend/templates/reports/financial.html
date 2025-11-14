@@ -1,0 +1,489 @@
+{% extends "base.html" %}
+
+{% block title %}Relatório Financeiro • Sol Maior{% endblock %}
+
+{% block page_title %}Relatório Financeiro Detalhado{% endblock %}
+
+{% block page_header %}
+<div class="flex items-center justify-between">
+    <h1 class="text-2xl font-semibold text-gray-900">Relatório Financeiro Detalhado</h1>
+    <div class="flex items-center space-x-3">
+        <!-- Date Range Picker -->
+        <div class="flex items-center space-x-2">
+            <label for="start_date" class="text-sm text-gray-700">Período:</label>
+            <input type="date"
+                    id="start_date"
+                    name="start_date"
+                    value="{{ financial_data.date_range.start_date }}"
+                    class="rounded-md border-gray-300 shadow-sm focus:border-primary-500 focus:ring-primary-500 text-sm">
+            <span class="text-gray-500">até</span>
+            <input type="date"
+                    id="end_date"
+                    name="end_date"
+                    value="{{ financial_data.date_range.end_date }}"
+                    class="rounded-md border-gray-300 shadow-sm focus:border-primary-500 focus:ring-primary-500 text-sm">
+            <button type="button"
+                    onclick="updateDateRange()"
+                    class="inline-flex items-center px-3 py-2 border border-gray-300 text-sm font-medium rounded-md text-gray-700 bg-white hover:bg-gray-50">
+                Atualizar
+            </button>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block content %}
+<div class="space-y-8">
+    <!-- Financial Summary Cards -->
+    <div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        {% for metric in financial_data.summary_metrics %}
+        <div class="rounded-2xl border border-gray-200 bg-white p-5 shadow-sm">
+            <p class="text-sm font-medium text-gray-500">{{ metric.label }}</p>
+            <p class="mt-3 text-3xl font-semibold text-gray-900">R$ {{ metric.value|number_format(2, ',', '.') }}</p>
+            {% if metric.change %}
+            <p class="mt-2 text-xs text-gray-500">
+                {% if metric.change > 0 %}
+                <span class="text-green-600">↗ +{{ metric.change }}%</span>
+                {% elif metric.change < 0 %}
+                <span class="text-red-600">↘ {{ metric.change }}%</span>
+                {% else %}
+                <span>Sem mudança</span>
+                {% endif %}
+                vs período anterior
+            </p>
+            {% endif %}
+        </div>
+        {% endfor %}
+    </div>
+
+    <!-- Revenue vs Expenses Chart -->
+    <div class="grid gap-6 lg:grid-cols-2">
+        <div class="rounded-2xl border border-gray-200 bg-white p-6 shadow-sm">
+            <div class="flex items-center justify-between mb-4">
+                <h3 class="text-lg font-semibold text-gray-900">Receitas vs Despesas</h3>
+                <div class="flex items-center space-x-2">
+                    <button onclick="exportChart('revenue-expenses')" class="text-primary-600 hover:text-primary-900 text-sm">
+                        Exportar
+                    </button>
+                </div>
+            </div>
+            <div class="h-64">
+                <canvas id="revenueExpensesChart"></canvas>
+            </div>
+        </div>
+
+        <!-- Profit Margin Chart -->
+        <div class="rounded-2xl border border-gray-200 bg-white p-6 shadow-sm">
+            <div class="flex items-center justify-between mb-4">
+                <h3 class="text-lg font-semibold text-gray-900">Margem de Lucro</h3>
+                <div class="flex items-center space-x-2">
+                    <button onclick="exportChart('profit-margin')" class="text-primary-600 hover:text-primary-900 text-sm">
+                        Exportar
+                    </button>
+                </div>
+            </div>
+            <div class="h-64">
+                <canvas id="profitMarginChart"></canvas>
+            </div>
+        </div>
+    </div>
+
+    <!-- Revenue Breakdown -->
+    <div class="rounded-2xl border border-gray-200 bg-white p-6 shadow-sm">
+        <h3 class="text-lg font-semibold text-gray-900 mb-4">Receitas por Categoria</h3>
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+            {% for category in financial_data.revenue_breakdown %}
+            <div class="text-center">
+                <div class="text-2xl font-bold text-gray-900">R$ {{ category.amount|number_format(2, ',', '.') }}</div>
+                <div class="text-sm text-gray-500">{{ category.category }}</div>
+                <div class="text-xs text-gray-400">{{ category.percentage }}% do total</div>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+
+    <!-- Detailed Financial Tables -->
+    <div class="grid gap-6 lg:grid-cols-2">
+        <!-- Income Statement -->
+        <div class="rounded-2xl border border-gray-200 bg-white p-6 shadow-sm">
+            <h3 class="text-lg font-semibold text-gray-900 mb-4">Demonstrativo de Resultados</h3>
+            <div class="space-y-3">
+                {% for item in financial_data.income_statement %}
+                <div class="flex justify-between items-center py-2 border-b border-gray-100 last:border-b-0">
+                    <span class="text-sm {% if item.is_total %}font-semibold{% else %}text-gray-600{% endif %}">{{ item.label }}</span>
+                    <span class="text-sm {% if item.is_total %}font-bold text-gray-900{% else %}text-gray-900{% endif %}">
+                        {% if item.amount >= 0 %}R$ {{ item.amount|number_format(2, ',', '.') }}{% else %}(R$ {{ item.amount|abs|number_format(2, ',', '.') }}){% endif %}
+                    </span>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+
+        <!-- Cash Flow -->
+        <div class="rounded-2xl border border-gray-200 bg-white p-6 shadow-sm">
+            <h3 class="text-lg font-semibold text-gray-900 mb-4">Fluxo de Caixa</h3>
+            <div class="space-y-3">
+                {% for item in financial_data.cash_flow %}
+                <div class="flex justify-between items-center py-2 border-b border-gray-100 last:border-b-0">
+                    <span class="text-sm {% if item.is_total %}font-semibold{% else %}text-gray-600{% endif %}">{{ item.label }}</span>
+                    <span class="text-sm {% if item.is_total %}font-bold text-gray-900{% else %}text-gray-900{% endif %}">
+                        {% if item.amount >= 0 %}R$ {{ item.amount|number_format(2, ',', '.') }}{% else %}(R$ {{ item.amount|abs|number_format(2, ',', '.') }}){% endif %}
+                    </span>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+
+    <!-- Monthly Trends -->
+    <div class="rounded-2xl border border-gray-200 bg-white p-6 shadow-sm">
+        <h3 class="text-lg font-semibold text-gray-900 mb-4">Tendências Mensais</h3>
+        <div class="h-80">
+            <canvas id="monthlyTrendsChart"></canvas>
+        </div>
+    </div>
+
+    <!-- Top Revenue Sources -->
+    <div class="grid gap-6 lg:grid-cols-2">
+        <!-- Top Students by Revenue -->
+        <div class="rounded-2xl border border-gray-200 bg-white p-6 shadow-sm">
+            <h3 class="text-lg font-semibold text-gray-900 mb-4">Top Alunos por Receita</h3>
+
+            {% set headers = ['Aluno', 'Receita Total', 'Aulas', 'Ticket Médio'] %}
+            {% set rows = [] %}
+            {% for student in financial_data.top_students %}
+                {% set student_cell %}
+                <div class="flex items-center">
+                    <div class="flex-shrink-0 h-8 w-8">
+                        <div class="h-8 w-8 rounded-full bg-gray-200 flex items-center justify-center">
+                            <span class="text-xs font-medium text-gray-700">
+                                {{ student.name[0]|upper }}
+                            </span>
+                        </div>
+                    </div>
+                    <div class="ml-3">
+                        <div class="text-sm font-medium text-gray-900">{{ student.name }}</div>
+                        <div class="text-sm text-gray-500">{{ student.email }}</div>
+                    </div>
+                </div>
+                {% endset %}
+                {% set revenue_cell %}
+                <div class="text-sm font-medium text-gray-900">R$ {{ student.revenue|number_format(2, ',', '.') }}</div>
+                {% endset %}
+                {% set lessons_cell %}
+                <div class="text-sm text-gray-900">{{ student.lessons_count }}</div>
+                {% endset %}
+                {% set avg_cell %}
+                <div class="text-sm text-gray-900">R$ {{ student.avg_ticket|number_format(2, ',', '.') }}</div>
+                {% endset %}
+                {% set row = [student_cell, revenue_cell, lessons_cell, avg_cell] %}
+                {% set _ = rows.append(row) %}
+            {% endfor %}
+
+            {{ table(headers, rows, 'Nenhum dado encontrado') }}
+        </div>
+
+        <!-- Top Teachers by Revenue -->
+        <div class="rounded-2xl border border-gray-200 bg-white p-6 shadow-sm">
+            <h3 class="text-lg font-semibold text-gray-900 mb-4">Top Professores por Receita</h3>
+
+            {% set headers = ['Professor', 'Receita Total', 'Aulas', 'Comissão'] %}
+            {% set rows = [] %}
+            {% for teacher in financial_data.top_teachers %}
+                {% set teacher_cell %}
+                <div class="text-sm font-medium text-gray-900">{{ teacher.name }}</div>
+                {% endset %}
+                {% set revenue_cell %}
+                <div class="text-sm font-medium text-gray-900">R$ {{ teacher.revenue|number_format(2, ',', '.') }}</div>
+                {% endset %}
+                {% set lessons_cell %}
+                <div class="text-sm text-gray-900">{{ teacher.lessons_count }}</div>
+                {% endset %}
+                {% set commission_cell %}
+                <div class="text-sm text-gray-900">R$ {{ teacher.commission|number_format(2, ',', '.') }}</div>
+                {% endset %}
+                {% set row = [teacher_cell, revenue_cell, lessons_cell, commission_cell] %}
+                {% set _ = rows.append(row) %}
+            {% endfor %}
+
+            {{ table(headers, rows, 'Nenhum dado encontrado') }}
+        </div>
+    </div>
+
+    <!-- Outstanding Payments -->
+    <div class="rounded-2xl border border-gray-200 bg-white p-6 shadow-sm">
+        <h3 class="text-lg font-semibold text-gray-900 mb-4">Pagamentos Pendentes</h3>
+
+        {% set headers = ['Cliente', 'Valor', 'Vencimento', 'Status', 'Ações'] %}
+        {% set rows = [] %}
+        {% for payment in financial_data.outstanding_payments %}
+            {% set client_cell %}
+            <div class="text-sm font-medium text-gray-900">{{ payment.client_name }}</div>
+            <div class="text-sm text-gray-500">{{ payment.description }}</div>
+            {% endset %}
+            {% set amount_cell %}
+            <div class="text-sm font-medium text-red-600">R$ {{ payment.amount|number_format(2, ',', '.') }}</div>
+            {% endset %}
+            {% set due_cell %}
+            <div class="text-sm text-gray-900">{{ payment.due_date.strftime('%d/%m/%Y') }}</div>
+            <div class="text-sm text-gray-500">
+                {% if payment.days_overdue > 0 %}
+                <span class="text-red-600">{{ payment.days_overdue }} dias em atraso</span>
+                {% else %}
+                Vence em {{ payment.days_until_due }} dias
+                {% endif %}
+            </div>
+            {% endset %}
+            {% set status_cell %}
+            <span class="inline-flex rounded-full px-2 py-1 text-xs font-semibold
+                {% if payment.status == 'overdue' %}bg-red-100 text-red-800
+                {% elif payment.status == 'due_soon' %}bg-yellow-100 text-yellow-800
+                {% else %}bg-gray-100 text-gray-800{% endif %}">
+                {% if payment.status == 'overdue' %}Vencido
+                {% elif payment.status == 'due_soon' %}Vence em breve
+                {% else %}{{ payment.status|title }}{% endif %}
+            </span>
+            {% endset %}
+            {% set actions_cell %}
+            <div class="flex items-center space-x-2">
+                <button type="button"
+                        onclick="sendReminder('{{ payment.id }}')"
+                        class="text-primary-600 hover:text-primary-900 text-sm">
+                    Enviar Lembrete
+                </button>
+                <button type="button"
+                        onclick="markAsPaid('{{ payment.id }}')"
+                        class="text-green-600 hover:text-green-900 text-sm">
+                    Marcar Pago
+                </button>
+            </div>
+            {% endset %}
+            {% set row = [client_cell, amount_cell, due_cell, status_cell, actions_cell] %}
+            {% set _ = rows.append(row) %}
+        {% endfor %}
+
+        {{ table(headers, rows, 'Nenhum pagamento pendente') }}
+    </div>
+
+    <!-- Export Options -->
+    <div class="rounded-2xl border border-gray-200 bg-white p-6 shadow-sm">
+        <h3 class="text-lg font-semibold text-gray-900 mb-4">Exportar Relatório</h3>
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            <button onclick="exportReport('financial', 'pdf')"
+                    class="inline-flex items-center justify-center px-4 py-3 border border-transparent text-sm font-medium rounded-lg text-white bg-primary-600 hover:bg-primary-700">
+                <svg class="-ml-1 mr-2 h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+                </svg>
+                Relatório Completo (PDF)
+            </button>
+
+            <button onclick="exportReport('financial', 'excel')"
+                    class="inline-flex items-center justify-center px-4 py-3 border border-gray-300 text-sm font-medium rounded-lg text-gray-700 bg-white hover:bg-gray-50">
+                <svg class="-ml-1 mr-2 h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+                </svg>
+                Exportar Excel
+            </button>
+
+            <button onclick="exportReport('financial', 'csv')"
+                    class="inline-flex items-center justify-center px-4 py-3 border border-gray-300 text-sm font-medium rounded-lg text-gray-700 bg-white hover:bg-gray-50">
+                <svg class="-ml-1 mr-2 h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+                </svg>
+                Exportar CSV
+            </button>
+
+            <button onclick="scheduleReport()"
+                    class="inline-flex items-center justify-center px-4 py-3 border border-gray-300 text-sm font-medium rounded-lg text-gray-700 bg-white hover:bg-gray-50">
+                <svg class="-ml-1 mr-2 h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+                </svg>
+                Agendar Relatório
+            </button>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+{{ super() }}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    loadFinancialCharts();
+});
+
+function updateDateRange() {
+    const startDate = document.getElementById('start_date').value;
+    const endDate = document.getElementById('end_date').value;
+
+    if (startDate && endDate) {
+        const url = new URL(window.location);
+        url.searchParams.set('start_date', startDate);
+        url.searchParams.set('end_date', endDate);
+        window.location.href = url.toString();
+    }
+}
+
+function loadFinancialCharts() {
+    // Revenue vs Expenses Chart
+    fetch('{{ url_for("reports_views.financial_chart_data") }}?type=revenue-expenses&start_date={{ financial_data.date_range.start_date }}&end_date={{ financial_data.date_range.end_date }}')
+        .then(response => response.json())
+        .then(data => {
+            const ctx = document.getElementById('revenueExpensesChart');
+            new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: data.labels,
+                    datasets: [{
+                        label: 'Receitas',
+                        data: data.revenue,
+                        backgroundColor: '#10B981'
+                    }, {
+                        label: 'Despesas',
+                        data: data.expenses,
+                        backgroundColor: '#EF4444'
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        y: {
+                            ticks: {
+                                callback: value => `R$ ${value.toLocaleString('pt-BR')}`
+                            }
+                        }
+                    }
+                }
+            });
+        });
+
+    // Profit Margin Chart
+    fetch('{{ url_for("reports_views.financial_chart_data") }}?type=profit-margin&start_date={{ financial_data.date_range.start_date }}&end_date={{ financial_data.date_range.end_date }}')
+        .then(response => response.json())
+        .then(data => {
+            const ctx = document.getElementById('profitMarginChart');
+            new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: data.labels,
+                    datasets: [{
+                        label: 'Margem de Lucro (%)',
+                        data: data.margins,
+                        borderColor: '#3B82F6',
+                        backgroundColor: 'rgba(59, 130, 246, 0.1)',
+                        tension: 0.4,
+                        fill: true
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        y: {
+                            ticks: {
+                                callback: value => `${value}%`
+                            }
+                        }
+                    }
+                }
+            });
+        });
+
+    // Monthly Trends Chart
+    fetch('{{ url_for("reports_views.financial_chart_data") }}?type=monthly-trends&start_date={{ financial_data.date_range.start_date }}&end_date={{ financial_data.date_range.end_date }}')
+        .then(response => response.json())
+        .then(data => {
+            const ctx = document.getElementById('monthlyTrendsChart');
+            new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: data.labels,
+                    datasets: [{
+                        label: 'Receitas',
+                        data: data.revenue,
+                        borderColor: '#10B981',
+                        backgroundColor: 'rgba(16, 185, 129, 0.1)',
+                        tension: 0.4
+                    }, {
+                        label: 'Despesas',
+                        data: data.expenses,
+                        borderColor: '#EF4444',
+                        backgroundColor: 'rgba(239, 68, 68, 0.1)',
+                        tension: 0.4
+                    }, {
+                        label: 'Lucro',
+                        data: data.profit,
+                        borderColor: '#3B82F6',
+                        backgroundColor: 'rgba(59, 130, 246, 0.1)',
+                        tension: 0.4
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        y: {
+                            ticks: {
+                                callback: value => `R$ ${value.toLocaleString('pt-BR')}`
+                            }
+                        }
+                    }
+                }
+            });
+        });
+}
+
+function exportReport(type, format) {
+    const startDate = document.getElementById('start_date').value;
+    const endDate = document.getElementById('end_date').value;
+
+    const form = document.createElement('form');
+    form.method = 'POST';
+    form.action = `{{ url_for('reports_views.export_report', report_type='') }}${type}`;
+
+    const fields = {
+        'start_date': startDate,
+        'end_date': endDate,
+        'format': format,
+        'csrf_token': '{{ csrf_token() }}'
+    };
+
+    for (const [key, value] of Object.entries(fields)) {
+        const input = document.createElement('input');
+        input.type = 'hidden';
+        input.name = key;
+        input.value = value;
+        form.appendChild(input);
+    }
+
+    document.body.appendChild(form);
+    form.submit();
+    document.body.removeChild(form);
+}
+
+function exportChart(type) {
+    // Placeholder for chart export functionality
+    alert(`Exportar gráfico: ${type}`);
+}
+
+function scheduleReport() {
+    // Placeholder for scheduled reports
+    alert('Funcionalidade de agendamento em desenvolvimento');
+}
+
+function sendReminder(paymentId) {
+    // Placeholder for send reminder functionality
+    alert('Lembrete enviado com sucesso!');
+}
+
+function markAsPaid(paymentId) {
+    // Placeholder for mark as paid functionality
+    if (confirm('Marcar este pagamento como pago?')) {
+        alert('Pagamento marcado como pago!');
+        location.reload();
+    }
+}
+</script>
+{% endblock %}

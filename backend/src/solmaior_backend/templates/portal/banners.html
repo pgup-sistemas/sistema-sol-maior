@@ -1,0 +1,172 @@
+{% extends "base.html" %}
+
+{% block title %}Banners do Portal • Sol Maior{% endblock %}
+{% block page_title %}Banners do Portal{% endblock %}
+
+{% block content %}
+<div class="space-y-8">
+    <!-- Create Banner -->
+    <div class="bg-white shadow rounded-lg">
+        <div class="px-6 py-4 border-b border-gray-200">
+            <h2 class="text-lg font-semibold text-gray-900">Novo Banner</h2>
+            <p class="text-sm text-gray-600">Defina os conteúdos da seção principal da landing page.</p>
+        </div>
+        <form method="POST" class="p-6 space-y-4">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <input type="hidden" name="action" value="create">
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div>
+                    <label class="block text-sm font-medium text-gray-700">Título</label>
+                    <input name="title" required
+                           class="mt-1 block w-full border-gray-300 rounded-md shadow-sm focus:ring-primary-500 focus:border-primary-500 sm:text-sm">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700">Texto CTA</label>
+                    <input name="cta_text"
+                           class="mt-1 block w-full border-gray-300 rounded-md shadow-sm focus:ring-primary-500 focus:border-primary-500 sm:text-sm"
+                           placeholder="Ex: Agende sua aula experimental">
+                </div>
+                <div class="md:col-span-2">
+                    <label class="block text-sm font-medium text-gray-700">Subtítulo</label>
+                    <textarea name="subtitle" rows="3"
+                              class="mt-1 block w-full border-gray-300 rounded-md shadow-sm focus:ring-primary-500 focus:border-primary-500 sm:text-sm"></textarea>
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700">URL do CTA</label>
+                    <input name="cta_url"
+                           class="mt-1 block w-full border-gray-300 rounded-md shadow-sm focus:ring-primary-500 focus:border-primary-500 sm:text-sm"
+                           placeholder="/trial-lesson">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700">Status inicial</label>
+                    <select name="status"
+                            class="mt-1 block w-full border-gray-300 rounded-md shadow-sm focus:ring-primary-500 focus:border-primary-500 sm:text-sm">
+                        {% for status in statuses %}
+                            <option value="{{ status.value }}">{{ status.name|replace('_', ' ')|title }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+            </div>
+            <div class="flex justify-end">
+                <button type="submit"
+                        class="inline-flex items-center px-4 py-2 border border-transparent text-sm font-medium rounded-md text-white bg-primary-600 hover:bg-primary-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary-500">
+                    Criar Banner
+                </button>
+            </div>
+        </form>
+    </div>
+
+    <!-- Existing Banners -->
+    <div class="bg-white shadow rounded-lg">
+        <div class="px-6 py-4 border-b border-gray-200">
+            <h2 class="text-lg font-semibold text-gray-900">Banners Existentes</h2>
+            <p class="text-sm text-gray-600">Edite, publique ou remova banners atuais.</p>
+        </div>
+        <div class="divide-y divide-gray-200">
+            {% for banner in banners %}
+            <div class="p-6">
+                <form method="POST" enctype="multipart/form-data" class="space-y-4">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <input type="hidden" name="banner_id" value="{{ banner.id }}">
+
+                    <div class="flex flex-wrap items-center justify-between gap-3">
+                        <div>
+                            <h3 class="text-base font-semibold text-gray-900">{{ banner.title or 'Sem título' }}</h3>
+                            <p class="text-sm text-gray-500">
+                                Status:
+                                <span class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium
+                                    {% if banner.status.value == 'published' %}bg-emerald-100 text-emerald-800
+                                    {% else %}bg-gray-100 text-gray-800{% endif %}">
+                                    {{ banner.status.value|replace('_', ' ')|title }}
+                                </span>
+                            </p>
+                            <p class="text-xs text-gray-400">Atualizado em {{ banner.updated_at or banner.created_at }}</p>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <button type="submit" name="action" value="{{ 'unpublish' if banner.status.value == 'published' else 'publish' }}"
+                                    class="inline-flex items-center px-3 py-2 border border-gray-300 rounded-md text-sm font-medium bg-white text-gray-700 hover:bg-gray-50">
+                                {{ 'Mover para rascunho' if banner.status.value == 'published' else 'Publicar' }}
+                            </button>
+                            <button type="submit" name="action" value="delete"
+                                    onclick="return confirm('Remover este banner?');"
+                                    class="inline-flex items-center px-3 py-2 border border-red-300 rounded-md text-sm font-medium bg-white text-red-600 hover:bg-red-50">
+                                Excluir
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700">Título</label>
+                            <input name="title" value="{{ banner.title }}"
+                                   class="mt-1 block w-full border-gray-300 rounded-md shadow-sm focus:ring-primary-500 focus:border-primary-500 sm:text-sm">
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700">Texto CTA</label>
+                            <input name="cta_text" value="{{ banner.cta_text or '' }}"
+                                   class="mt-1 block w-full border-gray-300 rounded-md shadow-sm focus:ring-primary-500 focus:border-primary-500 sm:text-sm">
+                        </div>
+                        <div class="md:col-span-2">
+                            <label class="block text-sm font-medium text-gray-700">Subtítulo</label>
+                            <textarea name="subtitle" rows="3"
+                                      class="mt-1 block w-full border-gray-300 rounded-md shadow-sm focus:ring-primary-500 focus:border-primary-500 sm:text-sm">{{ banner.subtitle or '' }}</textarea>
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700">URL do CTA</label>
+                            <input name="cta_url" value="{{ banner.cta_url or '' }}"
+                                   class="mt-1 block w-full border-gray-300 rounded-md shadow-sm focus:ring-primary-500 focus:border-primary-500 sm:text-sm">
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700">Imagem</label>
+                            {% if banner.background_image %}
+                                <div class="flex items-center gap-3 mt-1">
+                                    <img src="{{ banner.background_image.file_url }}" alt="Background" class="h-16 w-24 object-cover rounded-md border">
+                                </div>
+                            {% else %}
+                                <p class="mt-1 text-sm text-gray-500">Nenhuma imagem. Recomendado 1600x900.</p>
+                            {% endif %}
+                            <div class="border-2 border-dashed border-gray-300 rounded-lg px-4 py-4 text-center mt-3">
+                                <p class="text-sm text-gray-600">Faça upload de uma imagem (JPG/PNG até 2MB)</p>
+                                <label class="mt-3 inline-flex items-center px-4 py-2 bg-white text-sm font-medium text-gray-700 border border-gray-300 rounded-md shadow-sm hover:bg-gray-50 cursor-pointer">
+                                    <i class="fas fa-upload mr-2"></i> Selecionar arquivo
+                                    <input type="file" accept="image/*" name="file" class="hidden">
+                                </label>
+                                <div class="mt-3">
+                                    <button type="submit" name="action" value="upload"
+                                            class="inline-flex items-center px-4 py-2 border border-transparent text-sm font-medium rounded-md text-white bg-primary-600 hover:bg-primary-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary-500">
+                                        Enviar imagem
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700">Status</label>
+                            <select name="status"
+                                    class="mt-1 block w-full border-gray-300 rounded-md shadow-sm focus:ring-primary-500 focus:border-primary-500 sm:text-sm">
+                                {% for status in statuses %}
+                                    <option value="{{ status.value }}" {% if status == banner.status %}selected{% endif %}>
+                                        {{ status.name|replace('_', ' ')|title }}
+                                    </option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="flex justify-end">
+                        <button type="submit" name="action" value="update"
+                                class="inline-flex items-center px-4 py-2 border border-transparent text-sm font-medium rounded-md text-white bg-primary-600 hover:bg-primary-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary-500">
+                            Salvar alterações
+                        </button>
+                    </div>
+                </form>
+            </div>
+            {% else %}
+            <div class="p-6 text-center text-gray-500">
+                Nenhum banner cadastrado ainda.
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+</div>
+{% endblock %}
+

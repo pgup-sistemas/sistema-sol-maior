@@ -1,0 +1,59 @@
+global:
+  smtp_smarthost: 'smtp.gmail.com:587'
+  smtp_from: 'alerts@solmaior.com'
+  smtp_auth_username: 'alerts@solmaior.com'
+  smtp_auth_password: 'your-smtp-password'
+
+route:
+  group_by: ['alertname']
+  group_wait: 10s
+  group_interval: 10s
+  repeat_interval: 1h
+  receiver: 'solmaior-team'
+  routes:
+  - match:
+      severity: critical
+    receiver: 'solmaior-critical'
+    continue: true
+  - match:
+      severity: warning
+    receiver: 'solmaior-warning'
+
+receivers:
+- name: 'solmaior-critical'
+  slack_configs:
+  - api_url: 'https://hooks.slack.com/services/YOUR/SLACK/WEBHOOK'
+    channel: '#alerts-critical'
+    send_resolved: true
+    title: '{{ .GroupLabels.alertname }}'
+    text: |
+      {{ range .Alerts }}
+      *Alert:* {{ .Annotations.summary }}
+      *Description:* {{ .Annotations.description }}
+      *Severity:* {{ .Labels.severity }}
+      *Time:* {{ .StartsAt.Format "2006-01-02 15:04:05" }}
+      {{ end }}
+  email_configs:
+  - to: 'devops@solmaior.com'
+    send_resolved: true
+    headers:
+      subject: 'CRITICAL: {{ .GroupLabels.alertname }}'
+
+- name: 'solmaior-warning'
+  slack_configs:
+  - api_url: 'https://hooks.slack.com/services/YOUR/SLACK/WEBHOOK'
+    channel: '#alerts-warning'
+    send_resolved: true
+    title: '{{ .GroupLabels.alertname }}'
+    text: |
+      {{ range .Alerts }}
+      *Alert:* {{ .Annotations.summary }}
+      *Description:* {{ .Annotations.description }}
+      *Severity:* {{ .Labels.severity }}
+      {{ end }}
+
+- name: 'solmaior-team'
+  slack_configs:
+  - api_url: 'https://hooks.slack.com/services/YOUR/SLACK/WEBHOOK'
+    channel: '#alerts-general'
+    send_resolved: true

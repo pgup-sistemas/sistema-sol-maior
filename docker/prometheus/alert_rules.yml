@@ -1,0 +1,98 @@
+groups:
+  - name: solmaior_alerts
+    rules:
+      # Application Health
+      - alert: SolMaiorDown
+        expr: up{job="solmaior-web"} == 0
+        for: 5m
+        labels:
+          severity: critical
+        annotations:
+          summary: "SolMaior web service is down"
+          description: "SolMaior web service has been down for more than 5 minutes."
+
+      # Performance Alerts
+      - alert: HighResponseTime
+        expr: histogram_quantile(0.95, rate(http_request_duration_seconds_bucket[5m])) > 2
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          summary: "High response time detected"
+          description: "95th percentile response time is above 2 seconds for 10 minutes."
+
+      - alert: HighErrorRate
+        expr: rate(http_requests_total{status=~"[5][0-9][0-9]"}[5m]) / rate(http_requests_total[5m]) * 100 > 5
+        for: 5m
+        labels:
+          severity: critical
+        annotations:
+          summary: "High error rate detected"
+          description: "Error rate is above 5% for 5 minutes."
+
+      # Database Alerts
+      - alert: HighDatabaseConnections
+        expr: pg_stat_activity_count{datname="solmaior_prod"} > 50
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "High database connection count"
+          description: "Database has more than 50 active connections."
+
+      - alert: DatabaseDown
+        expr: up{job="postgres"} == 0
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: "PostgreSQL database is down"
+          description: "PostgreSQL database has been unreachable for 1 minute."
+
+      # Redis Alerts
+      - alert: RedisDown
+        expr: up{job="redis"} == 0
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Redis cache is down"
+          description: "Redis cache has been unreachable for 1 minute."
+
+      - alert: HighRedisMemoryUsage
+        expr: redis_memory_used_bytes / redis_memory_max_bytes * 100 > 80
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "High Redis memory usage"
+          description: "Redis memory usage is above 80%."
+
+      # Celery Alerts
+      - alert: CeleryWorkerDown
+        expr: up{job="solmaior-celery"} == 0
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Celery worker is down"
+          description: "Celery worker has been down for 5 minutes."
+
+      # Business Metrics
+      - alert: LowActiveStudents
+        expr: solmaior_active_students < 10
+        for: 1h
+        labels:
+          severity: info
+        annotations:
+          summary: "Low active students count"
+          description: "Active students count is below 10 for 1 hour."
+
+      - alert: HighOverduePayments
+        expr: solmaior_overdue_payments > 20
+        for: 30m
+        labels:
+          severity: warning
+        annotations:
+          summary: "High overdue payments"
+          description: "Overdue payments count is above 20 for 30 minutes."

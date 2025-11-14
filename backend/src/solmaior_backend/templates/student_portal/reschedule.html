@@ -1,0 +1,150 @@
+{% extends 'base.html' %}
+
+{% block title %}Remarcar Aula - SolMaior{% endblock %}
+
+{% block content %}
+<div class="min-h-screen bg-gray-50 flex items-center justify-center py-12 px-4 sm:px-6 lg:px-8">
+    <div class="max-w-md w-full space-y-8">
+        <div class="text-center">
+            <h2 class="mt-6 text-3xl font-extrabold text-gray-900">
+                Solicitar Remarcação de Aula
+            </h2>
+            <p class="mt-2 text-sm text-gray-600">
+                Preencha os detalhes para solicitar a remarcação da sua aula
+            </p>
+        </div>
+
+        <!-- Lesson Info -->
+        {% if lesson %}
+        <div class="bg-blue-50 border border-blue-200 rounded-md p-4">
+            <div class="flex">
+                <div class="flex-shrink-0">
+                    <svg class="h-5 w-5 text-blue-400" fill="currentColor" viewBox="0 0 20 20">
+                        <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd"></path>
+                    </svg>
+                </div>
+                <div class="ml-3">
+                    <h3 class="text-sm font-medium text-blue-800">Detalhes da Aula Atual</h3>
+                    <div class="mt-2 text-sm text-blue-700">
+                        <p><strong>Curso:</strong> {{ lesson.course_name or 'Não informado' }}</p>
+                        <p><strong>Data:</strong> {{ lesson.date.strftime('%d/%m/%Y') }}</p>
+                        <p><strong>Horário:</strong> {{ lesson.start_time.strftime('%H:%M') }} - {{ lesson.end_time.strftime('%H:%M') }}</p>
+                        <p><strong>Professor:</strong> {{ lesson.teacher_name or 'Não informado' }}</p>
+                        <p><strong>Sala:</strong> {{ lesson.room_name or 'Não definida' }}</p>
+                        <p><strong>Status:</strong>
+                            <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium
+                                {% if lesson.status == 'scheduled' %}bg-blue-100 text-blue-800
+                                {% elif lesson.status == 'confirmed' %}bg-green-100 text-green-800
+                                {% else %}bg-gray-100 text-gray-800{% endif %}">
+                                {{ lesson.status.title() }}
+                            </span>
+                        </p>
+                    </div>
+                </div>
+            </div>
+        </div>
+        {% endif %}
+
+        <form class="mt-8 space-y-6" action="{{ url_for('student_portal.request_reschedule', lesson_id=lesson.id) }}" method="POST">
+            <div class="bg-white py-8 px-6 shadow rounded-lg sm:px-10">
+                <div class="space-y-6">
+                    <!-- Reason -->
+                    <div>
+                        <label for="reason" class="block text-sm font-medium text-gray-700">
+                            Motivo da remarcação *
+                        </label>
+                        <div class="mt-1">
+                            <textarea id="reason" name="reason" rows="4" class="appearance-none rounded-md relative block w-full px-3 py-2 border border-gray-300 placeholder-gray-500 text-gray-900 focus:outline-none focus:ring-blue-500 focus:border-blue-500 focus:z-10 sm:text-sm" placeholder="Explique o motivo da solicitação de remarcação..." required></textarea>
+                        </div>
+                        <p class="mt-1 text-sm text-gray-500">Seja específico sobre o motivo para que sua solicitação seja avaliada rapidamente.</p>
+                    </div>
+
+                    <!-- Preferred Date -->
+                    <div>
+                        <label for="preferred_date" class="block text-sm font-medium text-gray-700">
+                            Data preferida *
+                        </label>
+                        <div class="mt-1">
+                            <input type="date" id="preferred_date" name="preferred_date" class="appearance-none rounded-md relative block w-full px-3 py-2 border border-gray-300 placeholder-gray-500 text-gray-900 focus:outline-none focus:ring-blue-500 focus:border-blue-500 focus:z-10 sm:text-sm" required>
+                        </div>
+                        <p class="mt-1 text-sm text-gray-500">Escolha uma data futura disponível.</p>
+                    </div>
+
+                    <!-- Preferred Time -->
+                    <div>
+                        <label for="preferred_time" class="block text-sm font-medium text-gray-700">
+                            Horário preferido *
+                        </label>
+                        <div class="mt-1">
+                            <input type="time" id="preferred_time" name="preferred_time" class="appearance-none rounded-md relative block w-full px-3 py-2 border border-gray-300 placeholder-gray-500 text-gray-900 focus:outline-none focus:ring-blue-500 focus:border-blue-500 focus:z-10 sm:text-sm" required>
+                        </div>
+                        <p class="mt-1 text-sm text-gray-500">Escolha o horário desejado (formato 24h).</p>
+                    </div>
+
+                    <!-- Additional Notes -->
+                    <div>
+                        <label for="notes" class="block text-sm font-medium text-gray-700">
+                            Observações adicionais
+                        </label>
+                        <div class="mt-1">
+                            <textarea id="notes" name="notes" rows="3" class="appearance-none rounded-md relative block w-full px-3 py-2 border border-gray-300 placeholder-gray-500 text-gray-900 focus:outline-none focus:ring-blue-500 focus:border-blue-500 focus:z-10 sm:text-sm" placeholder="Informações adicionais que possam ajudar na remarcação..."></textarea>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Submit Button -->
+                <div class="mt-6">
+                    <button type="submit" class="group relative w-full flex justify-center py-2 px-4 border border-transparent text-sm font-medium rounded-md text-white bg-blue-600 hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500">
+                        <span class="absolute left-0 inset-y-0 flex items-center pl-3">
+                            <svg class="h-5 w-5 text-blue-500 group-hover:text-blue-400" fill="currentColor" viewBox="0 0 20 20">
+                                <path fill-rule="evenodd" d="M5 9V7a5 5 0 0110 0v2a2 2 0 012 2v5a2 2 0 01-2 2H5a2 2 0 01-2-2v-5a2 2 0 012-2zm8-2v2H7V7a3 3 0 016 0z" clip-rule="evenodd"></path>
+                            </svg>
+                        </span>
+                        Enviar Solicitação
+                    </button>
+                </div>
+            </div>
+        </form>
+
+        <!-- Info Section -->
+        <div class="bg-yellow-50 border border-yellow-200 rounded-md p-4">
+            <div class="flex">
+                <div class="flex-shrink-0">
+                    <svg class="h-5 w-5 text-yellow-400" fill="currentColor" viewBox="0 0 20 20">
+                        <path fill-rule="evenodd" d="M8.257 3.099c.765-1.36 2.722-1.36 3.486 0l5.58 9.92c.75 1.334-.213 2.98-1.742 2.98H4.42c-1.53 0-2.493-1.646-1.743-2.98l5.58-9.92zM11 13a1 1 0 11-2 0 1 1 0 012 0zm-1-8a1 1 0 00-1 1v3a1 1 0 002 0V6a1 1 0 00-1-1z" clip-rule="evenodd"></path>
+                    </svg>
+                </div>
+                <div class="ml-3">
+                    <h3 class="text-sm font-medium text-yellow-800">Política de Remarcação</h3>
+                    <div class="mt-2 text-sm text-yellow-700">
+                        <ul class="list-disc list-inside space-y-1">
+                            <li>Solicitações devem ser feitas com pelo menos 24h de antecedência</li>
+                            <li>A aprovação fica a critério da escola e disponibilidade do professor</li>
+                            <li>Remarcações por motivo médico têm prioridade</li>
+                            <li>Aulas remarcadas mantêm o mesmo valor</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Back Button -->
+        <div class="text-center">
+            <a href="{{ url_for('student_portal.lessons') }}" class="text-blue-600 hover:text-blue-800 text-sm">
+                ← Voltar para Minhas Aulas
+            </a>
+        </div>
+    </div>
+</div>
+
+<script>
+// Set minimum date to tomorrow
+document.addEventListener('DOMContentLoaded', function() {
+    const dateInput = document.getElementById('preferred_date');
+    const tomorrow = new Date();
+    tomorrow.setDate(tomorrow.getDate() + 1);
+    const tomorrowStr = tomorrow.toISOString().split('T')[0];
+    dateInput.setAttribute('min', tomorrowStr);
+});
+</script>
+{% endblock %}

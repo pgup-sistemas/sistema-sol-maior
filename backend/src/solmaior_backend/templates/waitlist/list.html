@@ -1,0 +1,496 @@
+{% extends "base.html" %}
+{% from 'components/table.html' import table %}
+
+{% block title %}Lista de Espera • Sol Maior{% endblock %}
+
+{% block page_title %}Lista de Espera{% endblock %}
+
+{% block page_header %}
+<div class="flex items-center justify-between">
+    <h1 class="text-2xl font-semibold text-gray-900">Lista de Espera</h1>
+    <button type="button"
+            @click="$dispatch('open-add-waitlist-modal')"
+            class="inline-flex items-center px-4 py-2 border border-transparent text-sm font-medium rounded-md text-white bg-primary-600 hover:bg-primary-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary-500">
+        <svg class="-ml-1 mr-2 h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6v6m0 0v6m0-6h6m-6 0H6" />
+        </svg>
+        Adicionar à Lista
+    </button>
+</div>
+{% endblock %}
+
+{% block content %}
+<div class="space-y-6">
+    <!-- Filters -->
+    <div class="bg-white shadow rounded-lg">
+        <div class="px-4 py-5 sm:p-6">
+            <form method="GET" class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+                <div>
+                    <label for="priority" class="block text-sm font-medium text-gray-700">Prioridade</label>
+                    <select name="priority" id="priority" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-primary-500 focus:ring-primary-500 sm:text-sm">
+                        <option value="">Todas</option>
+                        <option value="high" {% if filters.priority == 'high' %}selected{% endif %}>Alta</option>
+                        <option value="medium" {% if filters.priority == 'medium' %}selected{% endif %}>Média</option>
+                        <option value="low" {% if filters.priority == 'low' %}selected{% endif %}>Baixa</option>
+                    </select>
+                </div>
+
+                <div>
+                    <label for="instrument" class="block text-sm font-medium text-gray-700">Instrumento</label>
+                    <input type="text"
+                           name="instrument"
+                           id="instrument"
+                           value="{{ filters.instrument or '' }}"
+                           placeholder="Ex: Piano, Violino..."
+                           class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-primary-500 focus:ring-primary-500 sm:text-sm">
+                </div>
+
+                <div>
+                    <label for="date_from" class="block text-sm font-medium text-gray-700">Data Inicial</label>
+                    <input type="date"
+                           name="date_from"
+                           id="date_from"
+                           value="{{ filters.date_from or '' }}"
+                           class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-primary-500 focus:ring-primary-500 sm:text-sm">
+                </div>
+
+                <div class="flex items-end space-x-2">
+                    <button type="submit" class="inline-flex items-center px-4 py-2 border border-transparent text-sm font-medium rounded-md text-white bg-primary-600 hover:bg-primary-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary-500">
+                        Filtrar
+                    </button>
+                    <a href="{{ url_for('waitlist_views.list_waitlist') }}" class="inline-flex items-center px-4 py-2 border border-gray-300 text-sm font-medium rounded-md text-gray-700 bg-white hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary-500">
+                        Limpar
+                    </a>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Waitlist Table -->
+    {% set headers = ['Aluno', 'Instrumento', 'Prioridade', 'Detalhes', 'Status', 'Data de Entrada', 'Ações'] %}
+    {% set rows = [] %}
+    {% for entry in waitlist %}
+        {% set student_cell %}
+        <div class="flex items-center">
+            <div class="flex-shrink-0 h-10 w-10">
+                <div class="h-10 w-10 rounded-full bg-gray-200 flex items-center justify-center">
+                    <span class="text-sm font-medium text-gray-700">
+                        {{ entry.student.name[0]|upper }}
+                    </span>
+                </div>
+            </div>
+            <div class="ml-4">
+                <div class="text-sm font-medium text-gray-900">
+                    {{ entry.student.name }}
+                </div>
+                <div class="text-sm text-gray-500">
+                    {{ entry.student.email }}
+                </div>
+            </div>
+        </div>
+        {% endset %}
+        {% set instrument_cell %}
+        {{ entry.course.instrument or 'N/A' }}
+        {% endset %}
+        {% set priority_cell %}
+        <div class="flex items-center space-x-2">
+            <span class="inline-flex rounded-full px-2 py-1 text-xs font-semibold
+                {% if entry.priority >= 100 %}bg-red-100 text-red-800
+                {% elif entry.priority >= 50 %}bg-yellow-100 text-yellow-800
+                {% else %}bg-green-100 text-green-800{% endif %}">
+                {{ entry.priority }}
+            </span>
+            <button type="button"
+                    @click="openPriorityModal('{{ entry.id }}', {{ entry.priority }})"
+                    class="text-gray-400 hover:text-gray-600 text-xs">
+                <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
+                </svg>
+            </button>
+        </div>
+        {% endset %}
+        {% set details_cell %}
+        <button type="button"
+                @click="showPriorityBreakdown('{{ entry.id }}')"
+                class="text-blue-600 hover:text-blue-800 text-sm underline">
+            Ver detalhes
+        </button>
+        {% endset %}
+        {% set status_cell %}
+        <span class="inline-flex rounded-full px-2 py-1 text-xs font-semibold
+            {% if entry.status == 'notified' %}bg-blue-100 text-blue-800
+            {% elif entry.status == 'available' %}bg-green-100 text-green-800
+            {% elif entry.status == 'waiting' %}bg-gray-100 text-gray-800
+            {% elif entry.status == 'converted' %}bg-purple-100 text-purple-800
+            {% elif entry.status == 'expired' %}bg-red-100 text-red-800
+            {% else %}bg-gray-100 text-gray-800{% endif %}">
+            {% if entry.status == 'waiting' %}Aguardando
+            {% elif entry.status == 'available' %}Disponível
+            {% elif entry.status == 'notified' %}Notificado
+            {% elif entry.status == 'converted' %}Convertido
+            {% elif entry.status == 'expired' %}Expirado
+            {% elif entry.status == 'cancelled' %}Cancelado
+            {% else %}{{ entry.status|title }}{% endif %}
+        </span>
+        {% endset %}
+        {% set date_cell %}
+        {{ entry.requested_at.strftime('%d/%m/%Y') }}
+        {% endset %}
+        {% set actions_cell %}
+        <div class="flex items-center space-x-2">
+            <form method="POST" action="{{ url_for('waitlist_views.convert_to_enrollment', waitlist_id=entry.id) }}" class="inline">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
+                <button type="submit" class="text-green-600 hover:text-green-900 text-sm">
+                    Converter para Matrícula
+                </button>
+            </form>
+            <button type="button"
+                    @click="openRemoveModal('{{ entry.id }}', '{{ entry.student_name }}')"
+                    class="text-red-600 hover:text-red-900 text-sm">
+                Remover
+            </button>
+        </div>
+        {% endset %}
+        {% set row = [student_cell, instrument_cell, priority_cell, details_cell, status_cell, date_cell, actions_cell] %}
+        {% set _ = rows.append(row) %}
+    {% endfor %}
+
+    {{ table(headers, rows, 'Nenhum aluno na lista de espera') }}
+
+    <!-- Pagination -->
+    {% if pagination.has_prev or pagination.has_next %}
+    <div class="bg-white px-4 py-3 flex items-center justify-between border-t border-gray-200 sm:px-6">
+        <div class="flex-1 flex justify-between sm:hidden">
+            {% if pagination.has_prev %}
+            <a href="{{ url_for('waitlist_views.list_waitlist', page=pagination.prev_num, **filters) }}"
+               class="relative inline-flex items-center px-4 py-2 border border-gray-300 text-sm font-medium rounded-md text-gray-700 bg-white hover:bg-gray-50">
+                Anterior
+            </a>
+            {% endif %}
+            {% if pagination.has_next %}
+            <a href="{{ url_for('waitlist_views.list_waitlist', page=pagination.next_num, **filters) }}"
+               class="ml-3 relative inline-flex items-center px-4 py-2 border border-gray-300 text-sm font-medium rounded-md text-gray-700 bg-white hover:bg-gray-50">
+                Próximo
+            </a>
+            {% endif %}
+        </div>
+        <div class="hidden sm:flex-1 sm:flex sm:items-center sm:justify-between">
+            <div>
+                <p class="text-sm text-gray-700">
+                    Mostrando
+                    <span class="font-medium">{{ pagination.page * pagination.per_page - pagination.per_page + 1 }}</span>
+                    a
+                    <span class="font-medium">{{ min(pagination.page * pagination.per_page, pagination.total) }}</span>
+                    de
+                    <span class="font-medium">{{ pagination.total }}</span>
+                    resultados
+                </p>
+            </div>
+            <div>
+                <nav class="relative z-0 inline-flex rounded-md shadow-sm -space-x-px" aria-label="Pagination">
+                    {% if pagination.has_prev %}
+                    <a href="{{ url_for('waitlist_views.list_waitlist', page=pagination.prev_num, **filters) }}"
+                       class="relative inline-flex items-center px-2 py-2 rounded-l-md border border-gray-300 bg-white text-sm font-medium text-gray-500 hover:bg-gray-50">
+                        <span class="sr-only">Anterior</span>
+                        <svg class="h-5 w-5" fill="currentColor" viewBox="0 0 20 20">
+                            <path fill-rule="evenodd" d="M12.707 5.293a1 1 0 010 1.414L9.414 10l3.293 3.293a1 1 0 01-1.414 1.414l-4-4a1 1 0 010-1.414l4-4a1 1 0 011.414 0z" clip-rule="evenodd" />
+                        </svg>
+                    </a>
+                    {% endif %}
+
+                    {% for page_num in pagination.iter_pages() %}
+                        {% if page_num %}
+                            {% if page_num == pagination.page %}
+                            <span class="relative inline-flex items-center px-4 py-2 border border-primary-500 bg-primary-50 text-sm font-medium text-primary-600">
+                                {{ page_num }}
+                            </span>
+                            {% else %}
+                            <a href="{{ url_for('waitlist_views.list_waitlist', page=page_num, **filters) }}"
+                               class="relative inline-flex items-center px-4 py-2 border border-gray-300 bg-white text-sm font-medium text-gray-700 hover:bg-gray-50">
+                                {{ page_num }}
+                            </a>
+                            {% endif %}
+                        {% else %}
+                            <span class="relative inline-flex items-center px-4 py-2 border border-gray-300 bg-white text-sm font-medium text-gray-700">...</span>
+                        {% endif %}
+                    {% endfor %}
+
+                    {% if pagination.has_next %}
+                    <a href="{{ url_for('waitlist_views.list_waitlist', page=pagination.next_num, **filters) }}"
+                       class="relative inline-flex items-center px-2 py-2 rounded-r-md border border-gray-300 bg-white text-sm font-medium text-gray-500 hover:bg-gray-50">
+                        <span class="sr-only">Próximo</span>
+                        <svg class="h-5 w-5" fill="currentColor" viewBox="0 0 20 20">
+                            <path fill-rule="evenodd" d="M7.293 14.707a1 1 0 010-1.414L10.586 10 7.293 6.707a1 1 0 011.414-1.414l4 4a1 1 0 010 1.414l-4 4a1 1 0 01-1.414 0z" clip-rule="evenodd" />
+                        </svg>
+                    </a>
+                    {% endif %}
+                </nav>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+</div>
+
+<!-- Add to Waitlist Modal Placeholder -->
+<div x-data="{ open: false }" x-show="open" x-transition @open-add-waitlist-modal.window="open = true" @close-add-waitlist-modal.window="open = false">
+    <!-- Modal will be implemented -->
+</div>
+
+<!-- Remove Modal -->
+<div x-data="{ open: false, entryId: null, studentName: '' }"
+     x-show="open"
+     x-transition
+     @keydown.escape.window="open = false"
+     @open-remove-modal.window="open = true; entryId = $event.detail.id; studentName = $event.detail.name"
+     class="fixed inset-0 z-50 overflow-y-auto"
+     style="display: none;">
+    <div class="flex items-end justify-center min-h-screen pt-4 px-4 pb-20 text-center sm:block sm:p-0">
+        <div class="fixed inset-0 bg-gray-500 bg-opacity-75 transition-opacity" @click="open = false"></div>
+        <div class="inline-block align-bottom bg-white rounded-lg text-left overflow-hidden shadow-xl transform transition-all sm:my-8 sm:align-middle sm:max-w-lg sm:w-full">
+            <form method="POST" action="#" x-bind:action="`/waitlist/${entryId}/remove`" x-show="entryId">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
+                <div class="bg-white px-4 pt-5 pb-4 sm:p-6 sm:pb-4">
+                    <div class="sm:flex sm:items-start">
+                        <div class="mx-auto flex-shrink-0 flex items-center justify-center h-12 w-12 rounded-full bg-red-100 sm:mx-0 sm:h-10 sm:w-10">
+                            <svg class="h-6 w-6 text-red-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                            </svg>
+                        </div>
+                        <div class="mt-3 text-center sm:mt-0 sm:ml-4 sm:text-left">
+                            <h3 class="text-lg leading-6 font-medium text-gray-900">
+                                Remover da Lista de Espera
+                            </h3>
+                            <div class="mt-2">
+                                <p class="text-sm text-gray-500">
+                                    Remover <span x-text="studentName" class="font-medium"></span> da lista de espera?
+                                </p>
+                                <div class="mt-4">
+                                    <label for="remove_reason" class="block text-sm font-medium text-gray-700">Motivo (opcional)</label>
+                                    <textarea name="reason" id="remove_reason" rows="3" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-primary-500 focus:ring-primary-500 sm:text-sm" placeholder="Ex: Matriculado em outra escola..."></textarea>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="bg-gray-50 px-4 py-3 sm:px-6 sm:flex sm:flex-row-reverse">
+                    <button type="submit" class="w-full inline-flex justify-center rounded-md border border-transparent shadow-sm px-4 py-2 bg-red-600 text-base font-medium text-white hover:bg-red-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-red-500 sm:ml-3 sm:w-auto sm:text-sm">
+                        Remover
+                    </button>
+                    <button type="button" @click="open = false" class="mt-3 w-full inline-flex justify-center rounded-md border border-gray-300 shadow-sm px-4 py-2 bg-white text-base font-medium text-gray-700 hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary-500 sm:mt-0 sm:ml-3 sm:w-auto sm:text-sm">
+                        Cancelar
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Priority Override Modal -->
+<div x-data="{ open: false, entryId: null, currentPriority: 0 }"
+     x-show="open"
+     x-transition
+     @keydown.escape.window="open = false"
+     @open-priority-modal.window="open = true; entryId = $event.detail.id; currentPriority = $event.detail.priority"
+     class="fixed inset-0 z-50 overflow-y-auto"
+     style="display: none;">
+    <div class="flex items-end justify-center min-h-screen pt-4 px-4 pb-20 text-center sm:block sm:p-0">
+        <div class="fixed inset-0 bg-gray-500 bg-opacity-75 transition-opacity" @click="open = false"></div>
+        <div class="inline-block align-bottom bg-white rounded-lg text-left overflow-hidden shadow-xl transform transition-all sm:my-8 sm:align-middle sm:max-w-lg sm:w-full">
+            <form method="POST" action="#" x-bind:action="`/api/waitlist/${entryId}`" x-show="entryId">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
+                <input type="hidden" name="_method" value="PUT"/>
+                <div class="bg-white px-4 pt-5 pb-4 sm:p-6 sm:pb-4">
+                    <div class="sm:flex sm:items-start">
+                        <div class="mx-auto flex-shrink-0 flex items-center justify-center h-12 w-12 rounded-full bg-blue-100 sm:mx-0 sm:h-10 sm:w-10">
+                            <svg class="h-6 w-6 text-blue-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
+                            </svg>
+                        </div>
+                        <div class="mt-3 text-center sm:mt-0 sm:ml-4 sm:text-left">
+                            <h3 class="text-lg leading-6 font-medium text-gray-900">
+                                Ajustar Prioridade
+                            </h3>
+                            <div class="mt-2">
+                                <p class="text-sm text-gray-500">
+                                    Prioridade atual: <span x-text="currentPriority" class="font-medium"></span>
+                                </p>
+                                <div class="mt-4">
+                                    <label for="new_priority" class="block text-sm font-medium text-gray-700">Nova Prioridade</label>
+                                    <input type="number"
+                                           name="priority"
+                                           id="new_priority"
+                                           x-bind:value="currentPriority"
+                                           min="0"
+                                           max="200"
+                                           class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-primary-500 focus:ring-primary-500 sm:text-sm">
+                                    <p class="mt-1 text-xs text-gray-500">0-200 (maior = mais prioridade)</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="bg-gray-50 px-4 py-3 sm:px-6 sm:flex sm:flex-row-reverse">
+                    <button type="submit" class="w-full inline-flex justify-center rounded-md border border-transparent shadow-sm px-4 py-2 bg-blue-600 text-base font-medium text-white hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 sm:ml-3 sm:w-auto sm:text-sm">
+                        Salvar
+                    </button>
+                    <button type="button" @click="open = false" class="mt-3 w-full inline-flex justify-center rounded-md border border-gray-300 shadow-sm px-4 py-2 bg-white text-base font-medium text-gray-700 hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary-500 sm:mt-0 sm:ml-3 sm:w-auto sm:text-sm">
+                        Cancelar
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Priority Breakdown Modal -->
+<div x-data="{ open: false, breakdown: null, loading: false }"
+     x-show="open"
+     x-transition
+     @keydown.escape.window="open = false"
+     @show-priority-breakdown.window="open = true; breakdown = null; loading = true; fetchPriorityBreakdown($event.detail.id)"
+     @priority-breakdown-loaded.window="breakdown = $event.detail.breakdown; loading = false"
+     class="fixed inset-0 z-50 overflow-y-auto"
+     style="display: none;">
+    <div class="flex items-end justify-center min-h-screen pt-4 px-4 pb-20 text-center sm:block sm:p-0">
+        <div class="fixed inset-0 bg-gray-500 bg-opacity-75 transition-opacity" @click="open = false"></div>
+        <div class="inline-block align-bottom bg-white rounded-lg text-left overflow-hidden shadow-xl transform transition-all sm:my-8 sm:align-middle sm:max-w-2xl sm:w-full">
+            <div class="bg-white px-4 pt-5 pb-4 sm:p-6 sm:pb-4">
+                <div class="sm:flex sm:items-start">
+                    <div class="mx-auto flex-shrink-0 flex items-center justify-center h-12 w-12 rounded-full bg-green-100 sm:mx-0 sm:h-10 sm:w-10">
+                        <svg class="h-6 w-6 text-green-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />
+                        </svg>
+                    </div>
+                    <div class="mt-3 text-center sm:mt-0 sm:ml-4 sm:text-left flex-1">
+                        <h3 class="text-lg leading-6 font-medium text-gray-900">
+                            Detalhes da Prioridade
+                        </h3>
+                        <div class="mt-4" x-show="breakdown">
+                            <div class="bg-gray-50 rounded-lg p-4">
+                                <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                                    <div>
+                                        <h4 class="text-sm font-medium text-gray-900">Prioridade Atual</h4>
+                                        <p class="text-2xl font-bold text-gray-900" x-text="breakdown?.current_priority || 'N/A'"></p>
+                                    </div>
+                                    <div>
+                                        <h4 class="text-sm font-medium text-gray-900">Prioridade Calculada</h4>
+                                        <p class="text-2xl font-bold text-blue-600" x-text="breakdown?.calculated_priority || 'N/A'"></p>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="mt-6 space-y-4" x-show="breakdown?.breakdown">
+                                <div class="border rounded-lg p-4">
+                                    <h4 class="text-sm font-medium text-gray-900 flex items-center">
+                                        <svg class="h-4 w-4 text-blue-500 mr-2" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+                                        </svg>
+                                        Tempo de Espera
+                                    </h4>
+                                    <div class="mt-2 grid grid-cols-2 gap-4">
+                                        <div>
+                                            <p class="text-sm text-gray-600">Dias aguardando</p>
+                                            <p class="text-lg font-semibold" x-text="breakdown?.breakdown?.waiting_time?.days_waiting || 'N/A'"></p>
+                                        </div>
+                                        <div>
+                                            <p class="text-sm text-gray-600">Pontuação</p>
+                                            <p class="text-lg font-semibold text-blue-600" x-text="`${breakdown?.breakdown?.waiting_time?.score || 0}/${breakdown?.breakdown?.waiting_time?.max_score || 100}`"></p>
+                                        </div>
+                                    </div>
+                                    <p class="mt-2 text-xs text-gray-500" x-text="breakdown?.breakdown?.waiting_time?.calculation || ''"></p>
+                                </div>
+
+                                <div class="border rounded-lg p-4">
+                                    <h4 class="text-sm font-medium text-gray-900 flex items-center">
+                                        <svg class="h-4 w-4 text-green-500 mr-2" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+                                        </svg>
+                                        Histórico de Pagamento
+                                    </h4>
+                                    <div class="mt-2">
+                                        <p class="text-lg font-semibold text-green-600" x-text="`${breakdown?.breakdown?.payment_history?.score || 0}/${breakdown?.breakdown?.payment_history?.max_score || 50}`"></p>
+                                        <p class="mt-2 text-xs text-gray-500" x-text="breakdown?.breakdown?.payment_history?.calculation || ''"></p>
+                                    </div>
+                                </div>
+
+                                <div class="border rounded-lg p-4">
+                                    <h4 class="text-sm font-medium text-gray-900 flex items-center">
+                                        <svg class="h-4 w-4 text-purple-500 mr-2" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6" />
+                                        </svg>
+                                        Demanda do Curso
+                                    </h4>
+                                    <div class="mt-2">
+                                        <p class="text-lg font-semibold text-purple-600" x-text="`${breakdown?.breakdown?.course_demand?.score || 0}/${breakdown?.breakdown?.course_demand?.max_score || 50}`"></p>
+                                        <p class="mt-2 text-xs text-gray-500" x-text="breakdown?.breakdown?.course_demand?.calculation || ''"></p>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="mt-4 text-xs text-gray-500" x-show="breakdown?.last_updated">
+                                Última atualização: <span x-text="new Date(breakdown?.last_updated).toLocaleString('pt-BR')"></span>
+                            </div>
+                        </div>
+
+                        <div class="mt-4 flex justify-center" x-show="loading">
+                            <div class="animate-spin rounded-full h-8 w-8 border-b-2 border-primary-600"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="bg-gray-50 px-4 py-3 sm:px-6 sm:flex sm:flex-row-reverse">
+                <button type="button" @click="open = false" class="w-full inline-flex justify-center rounded-md border border-gray-300 shadow-sm px-4 py-2 bg-white text-base font-medium text-gray-700 hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary-500 sm:w-auto sm:text-sm">
+                    Fechar
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+function openRemoveModal(id, name) {
+    window.dispatchEvent(new CustomEvent('open-remove-modal', {
+        detail: { id: id, name: name }
+    }));
+}
+
+function openPriorityModal(id, priority) {
+    window.dispatchEvent(new CustomEvent('open-priority-modal', {
+        detail: { id: id, priority: priority }
+    }));
+}
+
+function showPriorityBreakdown(id) {
+    window.dispatchEvent(new CustomEvent('show-priority-breakdown', {
+        detail: { id: id }
+    }));
+}
+
+async function fetchPriorityBreakdown(entryId) {
+    try {
+        const response = await fetch(`/api/waitlist/${entryId}/priority-breakdown`);
+        if (response.ok) {
+            const data = await response.json();
+            // Update the modal with the breakdown data
+            const event = new CustomEvent('priority-breakdown-loaded', {
+                detail: { breakdown: data }
+            });
+            window.dispatchEvent(event);
+        } else {
+            console.error('Failed to fetch priority breakdown');
+        }
+    } catch (error) {
+        console.error('Error fetching priority breakdown:', error);
+    }
+}
+
+// Listen for priority breakdown data updates
+window.addEventListener('priority-breakdown-loaded', function(event) {
+    // This will be handled by Alpine.js in the modal
+    const modal = document.querySelector('[x-data*="breakdown"]');
+    if (modal && modal._x_dataStack) {
+        modal._x_dataStack[0].breakdown = event.detail.breakdown;
+    }
+});
+</script>
+{% endblock %}

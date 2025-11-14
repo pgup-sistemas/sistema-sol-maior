@@ -1,0 +1,79 @@
+Metadata-Version: 2.4
+Name: solmaior-backend
+Version: 0.1.0
+Summary: Backend Flask multi-tenant para o sistema SolMaior
+Author: SolMaior Engineering
+License-Expression: LicenseRef-Proprietary
+Requires-Python: >=3.11
+Description-Content-Type: text/markdown
+Requires-Dist: flask>=2.3
+Requires-Dist: flask-cors>=4.0
+Requires-Dist: flask-limiter>=3.5
+Requires-Dist: flask-compress>=1.14
+Requires-Dist: flask-caching>=2.0
+Requires-Dist: flask-wtf>=1.2
+Requires-Dist: flask-login>=0.6
+Requires-Dist: itsdangerous>=2.1
+Requires-Dist: pydantic>=2.6
+Requires-Dist: flask-sqlalchemy>=3.1
+Requires-Dist: pydantic-settings>=2.5
+Requires-Dist: sqlalchemy>=2.0
+Requires-Dist: alembic>=1.12
+Requires-Dist: psycopg2-binary>=2.9
+Requires-Dist: celery>=5.3
+Requires-Dist: redis>=5.0
+Requires-Dist: python-json-logger>=2.0
+Requires-Dist: pyjwt[crypto]>=2.8
+Requires-Dist: passlib[bcrypt]>=1.7
+Requires-Dist: werkzeug>=2.3
+Requires-Dist: prometheus-client>=0.17
+Requires-Dist: sentry-sdk[flask]>=1.32
+Requires-Dist: structlog>=24.1
+Requires-Dist: wtforms>=3.0
+Requires-Dist: kombu>=5.3
+Requires-Dist: pyotp>=2.9
+Requires-Dist: qrcode[pil]>=7.4
+Requires-Dist: reportlab>=4.0
+Provides-Extra: dev
+Requires-Dist: pytest>=8.0; extra == "dev"
+Requires-Dist: pytest-cov>=5.0; extra == "dev"
+Requires-Dist: factory-boy>=3.3; extra == "dev"
+Requires-Dist: coverage>=7.4; extra == "dev"
+Requires-Dist: black>=24.3; extra == "dev"
+Requires-Dist: flake8>=7.0; extra == "dev"
+Requires-Dist: mypy>=1.8; extra == "dev"
+Requires-Dist: fakeredis>=2.0; extra == "dev"
+
+# SolMaior Backend
+
+Backend Flask multi-tenant seguindo o SPEC SolMaior v4.2.
+
+## Desenvolvimento
+
+1. Crie um ambiente virtual Python 3.11
+2. Instale as dependências com `pip install -e .[dev]`
+   - Caso não seja possível instalar pacotes globais (como em ambientes CI minimalistas), garanta a instalação manual das dependências opcionais utilizadas no bootstrap da aplicação (`sentry-sdk`, `pydantic-settings`, `flask-caching`, `flask-compress`, `flask-cors`, `flask-limiter`, `python-json-logger`).
+
+### Execução da suíte em SQLite (tests)
+
+Os testes automatizados são executados com SQLite em memória para reduzir dependências externas. Para isso, foram aplicados alguns ajustes no ORM:
+
+- Colunas `JSONB` utilizam um helper que faz fallback para `JSON` quando o dialeto é SQLite.
+- Alguns índices/constraints específicos do PostgreSQL são desabilitados no ambiente de teste (SQLite) para evitar incompatibilidades.
+- Campos de data/hora usam `datetime.now(datetime.UTC)` para remover warnings de depreciação.
+
+Certifique-se de exportar as variáveis mínimas antes de rodar o `pytest` (exemplo):
+
+```
+DATABASE_URL=sqlite+pysqlite:///:memory:
+REDIS_URL=redis://localhost:6379/0
+JWT_SECRET_KEY=test
+JWT_REFRESH_SECRET_KEY=test
+FLASK_SECRET_KEY=test
+```
+
+Após definir as variáveis, execute:
+
+```
+PYTHONPATH=src pytest
+```

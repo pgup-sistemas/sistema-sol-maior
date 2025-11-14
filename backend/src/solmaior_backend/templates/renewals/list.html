@@ -1,0 +1,323 @@
+{% extends "base.html" %}
+{% from 'components/table.html' import table %}
+
+{% block title %}Renovações • Sol Maior{% endblock %}
+
+{% block page_title %}Renovações{% endblock %}
+
+{% block page_header %}
+<div class="flex items-center justify-between">
+    <h1 class="text-2xl font-semibold text-gray-900">Renovações</h1>
+    <div class="flex items-center space-x-3">
+        <form method="POST" action="{{ url_for('renewal_views.bulk_create_renewals') }}" class="inline">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
+            <button type="submit" class="inline-flex items-center px-4 py-2 border border-transparent text-sm font-medium rounded-md text-white bg-blue-600 hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500">
+                <svg class="-ml-1 mr-2 h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6v6m0 0v6m0-6h6m-6 0H6" />
+                </svg>
+                Criar Lote
+            </button>
+        </form>
+        <button type="button"
+                @click="$dispatch('open-projections-modal')"
+                class="inline-flex items-center px-4 py-2 border border-gray-300 text-sm font-medium rounded-md text-gray-700 bg-white hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary-500">
+            <svg class="-ml-1 mr-2 h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />
+            </svg>
+            Projeções
+        </button>
+    </div>
+</div>
+{% endblock %}
+
+{% block content %}
+<div class="space-y-6">
+    <!-- Filters -->
+    <div class="bg-white shadow rounded-lg">
+        <div class="px-4 py-5 sm:p-6">
+            <form method="GET" class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+                <div>
+                    <label for="status" class="block text-sm font-medium text-gray-700">Status</label>
+                    <select name="status" id="status" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-primary-500 focus:ring-primary-500 sm:text-sm">
+                        <option value="">Todos</option>
+                        <option value="pending" {% if filters.status == 'pending' %}selected{% endif %}>Pendente</option>
+                        <option value="approved" {% if filters.status == 'approved' %}selected{% endif %}>Aprovado</option>
+                        <option value="rejected" {% if filters.status == 'rejected' %}selected{% endif %}>Rejeitado</option>
+                        <option value="expired" {% if filters.status == 'expired' %}selected{% endif %}>Expirado</option>
+                    </select>
+                </div>
+
+                <div>
+                    <label for="student_name" class="block text-sm font-medium text-gray-700">Nome do Aluno</label>
+                    <input type="text"
+                           name="student_name"
+                           id="student_name"
+                           value="{{ filters.student_name or '' }}"
+                           placeholder="Buscar por nome..."
+                           class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-primary-500 focus:ring-primary-500 sm:text-sm">
+                </div>
+
+                <div>
+                    <label for="date_from" class="block text-sm font-medium text-gray-700">Data Inicial</label>
+                    <input type="date"
+                           name="date_from"
+                           id="date_from"
+                           value="{{ filters.date_from or '' }}"
+                           class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-primary-500 focus:ring-primary-500 sm:text-sm">
+                </div>
+
+                <div class="flex items-end space-x-2">
+                    <button type="submit" class="inline-flex items-center px-4 py-2 border border-transparent text-sm font-medium rounded-md text-white bg-primary-600 hover:bg-primary-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary-500">
+                        Filtrar
+                    </button>
+                    <a href="{{ url_for('renewal_views.list_renewals') }}" class="inline-flex items-center px-4 py-2 border border-gray-300 text-sm font-medium rounded-md text-gray-700 bg-white hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary-500">
+                        Limpar
+                    </a>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Renewals Table -->
+    {% set headers = ['Aluno', 'Lote', 'Plano Atual', 'Valor Atual', 'Valor Proposto', 'Desconto', 'Status', 'Data Limite', 'Ações'] %}
+    {% set rows = [] %}
+    {% for renewal in renewals %}
+        {% set student_cell %}
+        <div class="flex items-center">
+            <div class="flex-shrink-0 h-10 w-10">
+                <div class="h-10 w-10 rounded-full bg-gray-200 flex items-center justify-center">
+                    <span class="text-sm font-medium text-gray-700">
+                        {{ renewal.student_name[0]|upper }}
+                    </span>
+                </div>
+            </div>
+            <div class="ml-4">
+                <div class="text-sm font-medium text-gray-900">
+                    {{ renewal.student_name }}
+                </div>
+                <div class="text-sm text-gray-500">
+                    {{ renewal.student_email }}
+                </div>
+            </div>
+        </div>
+        {% endset %}
+        {% set current_plan_cell %}
+        <div class="text-sm text-gray-900 capitalize">{{ renewal.current_billing_cycle }}</div>
+        <div class="text-sm text-gray-500">Desde {{ renewal.created_at.strftime('%d/%m/%Y') }}</div>
+        {% endset %}
+        {% set current_amount_cell %}
+        R$ {{ "%.2f"|format(renewal.current_amount) }}
+        {% endset %}
+        {% set batch_cell %}
+        {% if renewal.batch %}
+            <a href="{{ url_for('renewal_views.view_batch', batch_id=renewal.batch.id) }}"
+               class="text-blue-600 hover:text-blue-800 text-sm">
+                {{ renewal.batch.name }}
+            </a>
+        {% else %}
+            <span class="text-gray-400 text-sm">Individual</span>
+        {% endif %}
+        {% endset %}
+
+        {% set proposed_amount_cell %}
+        <span class="{% if renewal.final_amount and renewal.final_amount > renewal.current_amount %}text-green-600{% elif renewal.final_amount and renewal.final_amount < renewal.current_amount %}text-red-600{% else %}text-gray-900{% endif %}">
+            R$ {{ "%.2f"|format(renewal.final_amount or renewal.new_monthly_amount or 0) }}
+        </span>
+        {% endset %}
+
+        {% set discount_cell %}
+        {% if renewal.applied_discount_percentage and renewal.applied_discount_percentage > 0 %}
+            <span class="text-green-600 text-sm font-medium">
+                -{{ "%.1f"|format(renewal.applied_discount_percentage) }}%
+            </span>
+            {% if renewal.discount_tier %}
+            <div class="text-xs text-gray-500">{{ renewal.discount_tier.name }}</div>
+            {% endif %}
+        {% else %}
+            <span class="text-gray-400 text-sm">-</span>
+        {% endif %}
+        {% endset %}
+
+        {% set status_cell %}
+        <span class="inline-flex rounded-full px-2 py-1 text-xs font-semibold
+            {% if renewal.status == 'pending' %}bg-yellow-100 text-yellow-800
+            {% elif renewal.status == 'confirmed' %}bg-green-100 text-green-800
+            {% elif renewal.status == 'declined' %}bg-red-100 text-red-800
+            {% elif renewal.status == 'expired' %}bg-gray-100 text-gray-800
+            {% else %}bg-gray-100 text-gray-800{% endif %}">
+            {% if renewal.status == 'pending' %}Pendente
+            {% elif renewal.status == 'confirmed' %}Confirmado
+            {% elif renewal.status == 'declined' %}Recusado
+            {% elif renewal.status == 'expired' %}Expirado
+            {% else %}{{ renewal.status|title }}{% endif %}
+        </span>
+        {% endset %}
+
+        {% set deadline_cell %}
+        {% if renewal.expires_at %}
+            {{ renewal.expires_at.strftime('%d/%m/%Y') }}
+        {% else %}
+            N/A
+        {% endif %}
+        {% endset %}
+
+        {% set actions_cell %}
+        <div class="flex items-center space-x-2">
+            {% if renewal.status == 'pending' %}
+            <form method="POST" action="{{ url_for('renewal_views.approve_renewal', renewal_id=renewal.id) }}" class="inline">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
+                <button type="submit" class="text-green-600 hover:text-green-900 text-sm">
+                    Aprovar
+                </button>
+            </form>
+            <button type="button"
+                    @click="openRejectModal('{{ renewal.id }}', '{{ renewal.student_name }}')"
+                    class="text-red-600 hover:text-red-900 text-sm">
+                Rejeitar
+            </button>
+            {% endif %}
+        </div>
+        {% endset %}
+
+        {% set row = [student_cell, batch_cell, current_plan_cell, current_amount_cell, proposed_amount_cell, discount_cell, status_cell, deadline_cell, actions_cell] %}
+        {% set _ = rows.append(row) %}
+    {% endfor %}
+
+    {{ table(headers, rows, 'Nenhuma solicitação de renovação') }}
+
+    <!-- Pagination -->
+    {% if pagination.has_prev or pagination.has_next %}
+    <div class="bg-white px-4 py-3 flex items-center justify-between border-t border-gray-200 sm:px-6">
+        <div class="flex-1 flex justify-between sm:hidden">
+            {% if pagination.has_prev %}
+            <a href="{{ url_for('renewal_views.list_renewals', page=pagination.prev_num, **filters) }}"
+               class="relative inline-flex items-center px-4 py-2 border border-gray-300 text-sm font-medium rounded-md text-gray-700 bg-white hover:bg-gray-50">
+                Anterior
+            </a>
+            {% endif %}
+            {% if pagination.has_next %}
+            <a href="{{ url_for('renewal_views.list_renewals', page=pagination.next_num, **filters) }}"
+               class="ml-3 relative inline-flex items-center px-4 py-2 border border-gray-300 text-sm font-medium rounded-md text-gray-700 bg-white hover:bg-gray-50">
+                Próximo
+            </a>
+            {% endif %}
+        </div>
+        <div class="hidden sm:flex-1 sm:flex sm:items-center sm:justify-between">
+            <div>
+                <p class="text-sm text-gray-700">
+                    Mostrando
+                    <span class="font-medium">{{ pagination.page * pagination.per_page - pagination.per_page + 1 }}</span>
+                    a
+                    <span class="font-medium">{{ min(pagination.page * pagination.per_page, pagination.total) }}</span>
+                    de
+                    <span class="font-medium">{{ pagination.total }}</span>
+                    resultados
+                </p>
+            </div>
+            <div>
+                <nav class="relative z-0 inline-flex rounded-md shadow-sm -space-x-px" aria-label="Pagination">
+                    {% if pagination.has_prev %}
+                    <a href="{{ url_for('renewal_views.list_renewals', page=pagination.prev_num, **filters) }}"
+                       class="relative inline-flex items-center px-2 py-2 rounded-l-md border border-gray-300 bg-white text-sm font-medium text-gray-500 hover:bg-gray-50">
+                        <span class="sr-only">Anterior</span>
+                        <svg class="h-5 w-5" fill="currentColor" viewBox="0 0 20 20">
+                            <path fill-rule="evenodd" d="M12.707 5.293a1 1 0 010 1.414L9.414 10l3.293 3.293a1 1 0 01-1.414 1.414l-4-4a1 1 0 010-1.414l4-4a1 1 0 011.414 0z" clip-rule="evenodd" />
+                        </svg>
+                    </a>
+                    {% endif %}
+
+                    {% for page_num in pagination.iter_pages() %}
+                        {% if page_num %}
+                            {% if page_num == pagination.page %}
+                            <span class="relative inline-flex items-center px-4 py-2 border border-primary-500 bg-primary-50 text-sm font-medium text-primary-600">
+                                {{ page_num }}
+                            </span>
+                            {% else %}
+                            <a href="{{ url_for('renewal_views.list_renewals', page=page_num, **filters) }}"
+                               class="relative inline-flex items-center px-4 py-2 border border-gray-300 bg-white text-sm font-medium text-gray-700 hover:bg-gray-50">
+                                {{ page_num }}
+                            </a>
+                            {% endif %}
+                        {% else %}
+                            <span class="relative inline-flex items-center px-4 py-2 border border-gray-300 bg-white text-sm font-medium text-gray-700">...</span>
+                        {% endif %}
+                    {% endfor %}
+
+                    {% if pagination.has_next %}
+                    <a href="{{ url_for('renewal_views.list_renewals', page=pagination.next_num, **filters) }}"
+                       class="relative inline-flex items-center px-2 py-2 rounded-r-md border border-gray-300 bg-white text-sm font-medium text-gray-500 hover:bg-gray-50">
+                        <span class="sr-only">Próximo</span>
+                        <svg class="h-5 w-5" fill="currentColor" viewBox="0 0 20 20">
+                            <path fill-rule="evenodd" d="M7.293 14.707a1 1 0 010-1.414L10.586 10 7.293 6.707a1 1 0 011.414-1.414l4 4a1 1 0 010 1.414l-4 4a1 1 0 01-1.414 0z" clip-rule="evenodd" />
+                        </svg>
+                    </a>
+                    {% endif %}
+                </nav>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+</div>
+
+<!-- Projections Modal Placeholder -->
+<div x-data="{ open: false }" x-show="open" x-transition @open-projections-modal.window="open = true" @close-projections-modal.window="open = false">
+    <!-- Modal will show financial projections -->
+</div>
+
+<!-- Reject Modal -->
+<div x-data="{ open: false, renewalId: null, studentName: '' }"
+     x-show="open"
+     x-transition
+     @keydown.escape.window="open = false"
+     @open-reject-modal.window="open = true; renewalId = $event.detail.id; studentName = $event.detail.name"
+     class="fixed inset-0 z-50 overflow-y-auto"
+     style="display: none;">
+    <div class="flex items-end justify-center min-h-screen pt-4 px-4 pb-20 text-center sm:block sm:p-0">
+        <div class="fixed inset-0 bg-gray-500 bg-opacity-75 transition-opacity" @click="open = false"></div>
+        <div class="inline-block align-bottom bg-white rounded-lg text-left overflow-hidden shadow-xl transform transition-all sm:my-8 sm:align-middle sm:max-w-lg sm:w-full">
+            <form method="POST" action="#" x-bind:action="`/renewals/${renewalId}/reject`" x-show="renewalId">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
+                <div class="bg-white px-4 pt-5 pb-4 sm:p-6 sm:pb-4">
+                    <div class="sm:flex sm:items-start">
+                        <div class="mx-auto flex-shrink-0 flex items-center justify-center h-12 w-12 rounded-full bg-red-100 sm:mx-0 sm:h-10 sm:w-10">
+                            <svg class="h-6 w-6 text-red-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+                            </svg>
+                        </div>
+                        <div class="mt-3 text-center sm:mt-0 sm:ml-4 sm:text-left">
+                            <h3 class="text-lg leading-6 font-medium text-gray-900">
+                                Rejeitar Renovação
+                            </h3>
+                            <div class="mt-2">
+                                <p class="text-sm text-gray-500">
+                                    Rejeitar solicitação de renovação de <span x-text="studentName" class="font-medium"></span>?
+                                </p>
+                                <div class="mt-4">
+                                    <label for="reject_reason" class="block text-sm font-medium text-gray-700">Motivo</label>
+                                    <textarea name="reason" id="reject_reason" rows="3" required class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-primary-500 focus:ring-primary-500 sm:text-sm" placeholder="Ex: Orçamento limitado, mudança de plano..."></textarea>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="bg-gray-50 px-4 py-3 sm:px-6 sm:flex sm:flex-row-reverse">
+                    <button type="submit" class="w-full inline-flex justify-center rounded-md border border-transparent shadow-sm px-4 py-2 bg-red-600 text-base font-medium text-white hover:bg-red-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-red-500 sm:ml-3 sm:w-auto sm:text-sm">
+                        Rejeitar
+                    </button>
+                    <button type="button" @click="open = false" class="mt-3 w-full inline-flex justify-center rounded-md border border-gray-300 shadow-sm px-4 py-2 bg-white text-base font-medium text-gray-700 hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary-500 sm:mt-0 sm:ml-3 sm:w-auto sm:text-sm">
+                        Cancelar
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<script>
+function openRejectModal(id, name) {
+    window.dispatchEvent(new CustomEvent('open-reject-modal', {
+        detail: { id: id, name: name }
+    }));
+}
+</script>
+{% endblock %}

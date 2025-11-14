@@ -1,0 +1,150 @@
+{% extends "base.html" %}
+
+{% block title %}Gerenciar Contato • Sol Maior{% endblock %}
+
+{% block page_title %}Solicitação de Contato{% endblock %}
+
+{% block content %}
+<div class="max-w-4xl mx-auto space-y-8">
+    <!-- Request Header -->
+    <div class="bg-white shadow rounded-lg">
+        <div class="px-6 py-4 border-b border-gray-200">
+            <div class="flex items-center justify-between">
+                <div>
+                    <h1 class="text-2xl font-bold text-gray-900">{{ request.name }}</h1>
+                    <p class="text-gray-600">{{ request.email }} • {{ request.subject }}</p>
+                </div>
+                <span class="inline-flex items-center px-3 py-1 rounded-full text-sm font-medium
+                    {% if request.status == 'pending' %}bg-orange-100 text-orange-800
+                    {% elif request.status == 'responded' %}bg-blue-100 text-blue-800
+                    {% else %}bg-gray-100 text-gray-800{% endif %}">
+                    {{ request.status|title }}
+                </span>
+            </div>
+        </div>
+
+        <div class="p-6">
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <!-- Contact Info -->
+                <div>
+                    <h3 class="text-lg font-semibold text-gray-900 mb-4">Dados de Contato</h3>
+                    <dl class="space-y-3">
+                        <div>
+                            <dt class="text-sm font-medium text-gray-500">Nome</dt>
+                            <dd class="text-sm text-gray-900">{{ request.name }}</dd>
+                        </div>
+                        <div>
+                            <dt class="text-sm font-medium text-gray-500">Email</dt>
+                            <dd class="text-sm text-gray-900">{{ request.email }}</dd>
+                        </div>
+                        {% if request.phone %}
+                        <div>
+                            <dt class="text-sm font-medium text-gray-500">Telefone</dt>
+                            <dd class="text-sm text-gray-900">{{ request.phone }}</dd>
+                        </div>
+                        {% endif %}
+                        <div>
+                            <dt class="text-sm font-medium text-gray-500">Assunto</dt>
+                            <dd class="text-sm text-gray-900">{{ request.subject }}</dd>
+                        </div>
+                        <div>
+                            <dt class="text-sm font-medium text-gray-500">Data</dt>
+                            <dd class="text-sm text-gray-900">{{ request.created_at.strftime('%d/%m/%Y %H:%M') }}</dd>
+                        </div>
+                    </dl>
+                </div>
+
+                <!-- Message -->
+                <div>
+                    <h3 class="text-lg font-semibold text-gray-900 mb-4">Mensagem</h3>
+                    <div class="bg-gray-50 p-4 rounded-lg">
+                        <p class="text-gray-700 whitespace-pre-line">{{ request.message }}</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Response History -->
+    {% if request.response %}
+    <div class="bg-white shadow rounded-lg">
+        <div class="px-6 py-4 border-b border-gray-200">
+            <h2 class="text-lg font-semibold text-gray-900">Resposta Enviada</h2>
+        </div>
+        <div class="p-6">
+            <div class="bg-blue-50 p-4 rounded-lg">
+                <div class="flex items-start">
+                    <i class="fas fa-reply text-blue-600 mt-1 mr-3"></i>
+                    <div class="flex-1">
+                        <div class="flex items-center justify-between mb-2">
+                            <span class="text-sm font-medium text-blue-900">Respondido em {{ request.responded_at.strftime('%d/%m/%Y %H:%M') }}</span>
+                        </div>
+                        <p class="text-blue-800 whitespace-pre-line">{{ request.response }}</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- Actions -->
+    {% if request.status == 'pending' %}
+    <div class="bg-white shadow rounded-lg">
+        <div class="px-6 py-4 border-b border-gray-200">
+            <h2 class="text-lg font-semibold text-gray-900">Responder Contato</h2>
+        </div>
+        <div class="p-6">
+            <form method="POST" class="space-y-4">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
+                <input type="hidden" name="action" value="respond"/>
+
+                <div>
+                    <label for="response" class="block text-sm font-medium text-gray-700">Resposta</label>
+                    <textarea id="response" name="response" rows="6" required
+                              class="mt-1 block w-full border-gray-300 rounded-md shadow-sm focus:ring-primary-500 focus:border-primary-500 sm:text-sm"
+                              placeholder="Digite sua resposta para o contato..."></textarea>
+                    <p class="mt-1 text-sm text-gray-500">Esta resposta será enviada por email para o contato.</p>
+                </div>
+
+                <button type="submit" class="inline-flex items-center px-4 py-2 border border-transparent text-sm font-medium rounded-md text-white bg-blue-600 hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500">
+                    <i class="fas fa-paper-plane mr-2"></i>
+                    Enviar Resposta
+                </button>
+            </form>
+
+            <hr class="my-6">
+
+            <form method="POST" class="space-y-4">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
+                <input type="hidden" name="action" value="close"/>
+
+                <div class="bg-yellow-50 p-4 rounded-lg">
+                    <div class="flex">
+                        <i class="fas fa-exclamation-triangle text-yellow-400"></i>
+                        <div class="ml-3">
+                            <h3 class="text-sm font-medium text-yellow-800">Fechar sem Responder</h3>
+                            <div class="mt-2 text-sm text-yellow-700">
+                                <p>Use esta opção apenas se o contato não precisar de resposta ou for spam.</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <button type="submit" class="inline-flex items-center px-4 py-2 border border-transparent text-sm font-medium rounded-md text-white bg-yellow-600 hover:bg-yellow-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-yellow-500">
+                    <i class="fas fa-times mr-2"></i>
+                    Fechar Contato
+                </button>
+            </form>
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- Back Button -->
+    <div class="flex justify-start">
+        <a href="{{ url_for('portal_management.leads') }}" class="inline-flex items-center px-4 py-2 border border-gray-300 shadow-sm text-sm font-medium rounded-md text-gray-700 bg-white hover:bg-gray-50">
+            <i class="fas fa-arrow-left mr-2"></i>
+            Voltar para Leads
+        </a>
+    </div>
+</div>
+{% endblock %}

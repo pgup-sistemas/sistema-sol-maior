@@ -1,0 +1,185 @@
+{% extends "base.html" %}
+
+{% block title %}Depoimentos do Portal • Sol Maior{% endblock %}
+{% block page_title %}Depoimentos do Portal{% endblock %}
+
+{% block content %}
+<div class="space-y-8">
+    <!-- Create Testimonial -->
+    <div class="bg-white shadow rounded-lg">
+        <div class="px-6 py-4 border-b border-gray-200">
+            <h2 class="text-lg font-semibold text-gray-900">Novo Depoimento</h2>
+            <p class="text-sm text-gray-600">Adicione histórias reais para exibir na landing page.</p>
+        </div>
+        <form method="POST" class="p-6 space-y-4">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <input type="hidden" name="action" value="create">
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div>
+                    <label class="block text-sm font-medium text-gray-700">Nome</label>
+                    <input name="customer_name" required
+                           class="mt-1 block w-full border-gray-300 rounded-md shadow-sm focus:ring-primary-500 focus:border-primary-500 sm:text-sm">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700">Perfil</label>
+                    <input name="customer_role" required
+                           class="mt-1 block w-full border-gray-300 rounded-md shadow-sm focus:ring-primary-500 focus:border-primary-500 sm:text-sm"
+                           placeholder="Ex: Mãe de aluno">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700">Email (opcional)</label>
+                    <input name="customer_email"
+                           class="mt-1 block w-full border-gray-300 rounded-md shadow-sm focus:ring-primary-500 focus:border-primary-500 sm:text-sm">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700">Empresa (opcional)</label>
+                    <input name="customer_company"
+                           class="mt-1 block w-full border-gray-300 rounded-md shadow-sm focus:ring-primary-500 focus:border-primary-500 sm:text-sm">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700">Nota</label>
+                    <select name="rating"
+                            class="mt-1 block w-full border-gray-300 rounded-md shadow-sm focus:ring-primary-500 focus:border-primary-500 sm:text-sm">
+                        {% for rating in range(5, 0, -1) %}
+                        <option value="{{ rating }}">{{ rating }} estrela{{ 's' if rating > 1 }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="flex items-center space-x-4">
+                    <label class="inline-flex items-center text-sm text-gray-700">
+                        <input type="checkbox" name="is_published" class="h-4 w-4 text-primary-600 border-gray-300 rounded">
+                        <span class="ml-2">Publicar imediatamente</span>
+                    </label>
+                    <label class="inline-flex items-center text-sm text-gray-700">
+                        <input type="checkbox" name="is_featured" class="h-4 w-4 text-primary-600 border-gray-300 rounded">
+                        <span class="ml-2">Destacar</span>
+                    </label>
+                </div>
+                <div class="md:col-span-2">
+                    <label class="block text-sm font-medium text-gray-700">Depoimento</label>
+                    <textarea name="testimonial_text" rows="4" required
+                              class="mt-1 block w-full border-gray-300 rounded-md shadow-sm focus:ring-primary-500 focus:border-primary-500 sm:text-sm"></textarea>
+                </div>
+            </div>
+            <div class="flex justify-end">
+                <button type="submit"
+                        class="inline-flex items-center px-4 py-2 border border-transparent text-sm font-medium rounded-md text-white bg-primary-600 hover:bg-primary-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary-500">
+                    Criar depoimento
+                </button>
+            </div>
+        </form>
+    </div>
+
+    <!-- Existing testimonials -->
+    <div class="bg-white shadow rounded-lg">
+        <div class="px-6 py-4 border-b border-gray-200">
+            <h2 class="text-lg font-semibold text-gray-900">Depoimentos cadastrados</h2>
+            <p class="text-sm text-gray-600">Edite conteúdo, publique ou destaque depoimentos.</p>
+        </div>
+        <div class="divide-y divide-gray-200">
+            {% for testimonial in testimonials %}
+            <div class="p-6">
+                <form method="POST" class="space-y-4">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <input type="hidden" name="action" value="update">
+                    <input type="hidden" name="testimonial_id" value="{{ testimonial.id }}">
+
+                    <div class="flex flex-wrap items-center justify-between gap-3">
+                        <div>
+                            <h3 class="text-base font-semibold text-gray-900">{{ testimonial.customer_name }}</h3>
+                            <p class="text-sm text-gray-500">
+                                {{ testimonial.customer_role }}
+                                • Nota {{ testimonial.rating }}/5
+                                {% if testimonial.is_published %}
+                                    <span class="ml-2 inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-emerald-100 text-emerald-800">
+                                        Publicado
+                                    </span>
+                                {% else %}
+                                    <span class="ml-2 inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-gray-100 text-gray-700">
+                                        Rascunho
+                                    </span>
+                                {% endif %}
+                            </p>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <button name="action" value="{{ 'unpublish' if testimonial.is_published else 'publish' }}"
+                                    class="inline-flex items-center px-3 py-2 border border-gray-300 rounded-md text-sm font-medium bg-white text-gray-700 hover:bg-gray-50">
+                                {{ 'Mover para rascunho' if testimonial.is_published else 'Publicar' }}
+                            </button>
+                            <button name="action" value="delete"
+                                    onclick="return confirm('Remover este depoimento?');"
+                                    class="inline-flex items-center px-3 py-2 border border-red-300 rounded-md text-sm font-medium bg-white text-red-600 hover:bg-red-50">
+                                Excluir
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700">Nome</label>
+                            <input name="customer_name" value="{{ testimonial.customer_name }}"
+                                   class="mt-1 block w-full border-gray-300 rounded-md shadow-sm focus:ring-primary-500 focus:border-primary-500 sm:text-sm">
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700">Perfil</label>
+                            <input name="customer_role" value="{{ testimonial.customer_role }}"
+                                   class="mt-1 block w-full border-gray-300 rounded-md shadow-sm focus:ring-primary-500 focus:border-primary-500 sm:text-sm">
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700">Email</label>
+                            <input name="customer_email" value="{{ testimonial.customer_email or '' }}"
+                                   class="mt-1 block w-full border-gray-300 rounded-md shadow-sm focus:ring-primary-500 focus:border-primary-500 sm:text-sm">
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700">Empresa</label>
+                            <input name="customer_company" value="{{ testimonial.customer_company or '' }}"
+                                   class="mt-1 block w-full border-gray-300 rounded-md shadow-sm focus:ring-primary-500 focus:border-primary-500 sm:text-sm">
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700">Nota</label>
+                            <select name="rating"
+                                    class="mt-1 block w-full border-gray-300 rounded-md shadow-sm focus:ring-primary-500 focus:border-primary-500 sm:text-sm">
+                                {% for rating in range(5, 0, -1) %}
+                                <option value="{{ rating }}" {% if testimonial.rating == rating %}selected{% endif %}>
+                                    {{ rating }} estrela{{ 's' if rating > 1 }}
+                                </option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="flex items-center space-x-4">
+                            <label class="inline-flex items-center text-sm text-gray-700">
+                                <input type="checkbox" name="is_published" {% if testimonial.is_published %}checked{% endif %}
+                                       class="h-4 w-4 text-primary-600 border-gray-300 rounded">
+                                <span class="ml-2">Publicado</span>
+                            </label>
+                            <label class="inline-flex items-center text-sm text-gray-700">
+                                <input type="checkbox" name="is_featured" {% if testimonial.is_featured %}checked{% endif %}
+                                       class="h-4 w-4 text-primary-600 border-gray-300 rounded">
+                                <span class="ml-2">Destacado</span>
+                            </label>
+                        </div>
+                        <div class="md:col-span-2">
+                            <label class="block text-sm font-medium text-gray-700">Depoimento</label>
+                            <textarea name="testimonial_text" rows="4"
+                                      class="mt-1 block w-full border-gray-300 rounded-md shadow-sm focus:ring-primary-500 focus:border-primary-500 sm:text-sm">{{ testimonial.testimonial_text }}</textarea>
+                        </div>
+                    </div>
+
+                    <div class="flex justify-end">
+                        <button type="submit"
+                                class="inline-flex items-center px-4 py-2 border border-transparent text-sm font-medium rounded-md text-white bg-primary-600 hover:bg-primary-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary-500">
+                            Salvar alterações
+                        </button>
+                    </div>
+                </form>
+            </div>
+            {% else %}
+            <div class="p-6 text-center text-gray-500">
+                Nenhum depoimento cadastrado.
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+</div>
+{% endblock %}
+

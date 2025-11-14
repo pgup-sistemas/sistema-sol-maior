@@ -1,0 +1,36 @@
+global:
+  scrape_interval: 15s
+  evaluation_interval: 15s
+
+rule_files:
+  - "alert_rules.yml"
+
+scrape_configs:
+  # The job name is added as a label `job=<job_name>` to any timeseries scraped from this config.
+  - job_name: 'prometheus'
+    static_configs:
+      - targets: ['localhost:9090']
+
+  - job_name: 'solmaior-web'
+    static_configs:
+      - targets: ['web:8000']
+    scrape_interval: 10s
+    metrics_path: '/metrics'
+
+  - job_name: 'solmaior-celery'
+    static_configs:
+      - targets: ['web:8000']
+    scrape_interval: 30s
+    metrics_path: '/metrics'
+    params:
+      component: ['celery']
+
+  - job_name: 'postgres'
+    static_configs:
+      - targets: ['db:5432']
+    scrape_interval: 30s
+
+  - job_name: 'redis'
+    static_configs:
+      - targets: ['redis:6379']
+    scrape_interval: 30s

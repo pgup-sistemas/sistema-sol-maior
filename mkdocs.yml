@@ -1,0 +1,321 @@
+site_name: SolMaior - Sistema de Gestão para Escolas de Música
+site_description: Documentação completa do sistema SolMaior para gestão de escolas de música
+site_author: SolMaior Team
+site_url: https://docs.solmaior.com
+
+# Plugins
+plugins:
+  - search:
+      lang: pt
+      separator: '[\s\-]+'
+      min_search_length: 2
+  - minify:
+      minify_html: true
+      minify_js: true
+      minify_css: true
+  - git-revision-date-localized:
+      type: timeago
+      fallback_to_build_date: false
+      enable_creation_date: true
+
+# Markdown Extensions
+markdown_extensions:
+  - attr_list
+  - admonition
+  - codehilite:
+      guess_lang: true
+  - toc:
+      permalink: true
+  - pymdownx.emoji:
+      emoji_index: !!python/name:materialx.emoji.twemoji
+      emoji_generator: !!python/name:materialx.emoji.to_svg
+  - pymdownx.superfences
+  - pymdownx.highlight
+  - pymdownx.inlinehilite
+  - pymdownx.snippets
+  - pymdownx.tabbed
+  - pymdownx.tasklist:
+      custom_checkbox: true
+  - pymdownx.tilde
+  - pymdownx.arithmatex
+  - pymdownx.emoji
+  - pymdownx.magiclink
+  - pymdownx.mark
+  - pymdownx.smartsymbols
+  - pymdownx.superfences
+  - pymdownx.tabbed:
+      alternate_style: true
+  - pymdownx.tilde
+  - pymdownx.details
+  - pymdownx.emoji:
+      emoji_index: !!python/name:materialx.emoji.twemoji
+      emoji_generator: !!python/name:materialx.emoji.to_svg
+
+# Repository
+repo_name: solmaior/solmaior
+repo_url: https://github.com/solmaior/solmaior
+edit_uri: edit/main/docs/
+
+# Copyright
+copyright: Copyright &copy; 2025 SolMaior - Todos os direitos reservados
+
+# SEO and Analytics
+extra:
+  # Google Analytics 4
+  analytics:
+    provider: google
+    property: G-XXXXXXXXXX  # Substitua pelo seu ID de medição do Google Analytics 4
+  
+  # SEO Settings
+  site_name: SolMaior - Escola de Música
+  site_description: Escola de música especializada em ensino personalizado de instrumentos musicais. Aprenda violão, piano, violino e muito mais!
+  site_author: SolMaior Escola de Música
+  site_url: https://solmaior.com.br
+  
+  # Social Media
+  social:
+    - icon: fontawesome/brands/facebook
+      link: https://facebook.com/solmaiorescola
+    - icon: fontawesome/brands/instagram
+      link: https://instagram.com/solmaiorescola
+    - icon: fontawesome/brands/youtube
+      link: https://youtube.com/solmaiorescola
+    - icon: fontawesome/brands/whatsapp
+      link: https://wa.me/5511999999999
+  
+  # Open Graph
+  extra_css:
+    - css/extra.css
+  extra_javascript:
+    - https://cdn.jsdelivr.net/npm/aos@2.3.4/dist/aos.js  # Biblioteca de animações
+    - https://cdn.jsdelivr.net/npm/vanilla-lazyload@17.8.0/dist/lazyload.min.js  # Carregamento lazy de imagens
+    - js/main.js  # Script principal que carrega os outros scripts
+    - js/extra.js  # Scripts adicionais
+
+# Theme configuration
+theme:
+  name: material
+  language: pt-BR
+  palette:
+    - scheme: default
+      primary: blue
+      accent: blue
+      toggle:
+        icon: material/brightness-7
+        name: Switch to dark mode
+    - scheme: slate
+      primary: blue
+      accent: blue
+      toggle:
+        icon: material/brightness-4
+        name: Switch to light mode
+  font:
+    text: Roboto
+    code: Roboto Mono
+  favicon: assets/favicon.ico
+  logo: assets/logo.png
+
+  features:
+    - announce.dismiss
+    - content.action.edit
+    - content.action.view
+    - content.code.annotate
+    - content.code.copy
+    - content.code.select
+    - content.footnote.tooltips
+    - content.tabs.link
+    - content.tooltips
+    - header.autohide
+    - navigation.expand
+    - navigation.footer
+    - navigation.indexes
+    - navigation.instant
+    - navigation.instant.prefetch
+    - navigation.instant.progress
+    - navigation.prune
+    - navigation.sections
+    - navigation.tabs
+    - navigation.tabs.sticky
+    - navigation.top
+    - navigation.tracking
+    - search.highlight
+    - search.share
+    - search.suggest
+    - toc.follow
+    - toc.integrate
+
+# Plugins
+plugins:
+  - search:
+      separator: '[\s\u200b\-_,:!=\[\]()"`/]+|\.(?!\d)|&[lg]t;|(?!\b)(?=[A-Z][a-z])'
+  - minify:
+      minify_html: true
+  - git-revision-date-localized:
+      enable_creation_date: true
+      type: timeago
+      fallback_to_build_date: true
+  - git-committers:
+      repository: solmaior/solmaior
+      branch: main
+      enabled: !ENV [CI, false]
+
+# Customization
+extra:
+  version:
+    provider: mike
+    default: latest
+
+  social:
+    - icon: fontawesome/brands/github
+      link: https://github.com/solmaior/solmaior
+    - icon: fontawesome/brands/linkedin
+      link: https://linkedin.com/company/solmaior
+    - icon: material/email
+      link: mailto:suporte@solmaior.com
+
+  generator: false
+
+# Navegação
+nav:
+  - Início: index.md
+  - Cursos: cursos.md
+  - Professores: professores.md
+  - Eventos: eventos.md
+  - Biblioteca: biblioteca.md
+  - Blog: blog.md
+  - Sobre Nós: sobre.md
+  - Contato: contato.md
+  - Área do Aluno:
+      - Login: login.md
+      - Recuperar Senha: recuperar-senha.md
+  - Documentação Técnica:
+      - Começando: getting-started/index.md
+      - Guias do Usuário: user-guides/index.md
+      - Referência da API: api-reference/index.md
+      - Perguntas Frequentes: faq.md
+
+# Extensions
+markdown_extensions:
+  - abbr
+  - admonition
+  - attr_list
+  - def_list
+  - footnotes
+  - md_in_html
+  - meta
+  - tables
+  - toc:
+      permalink: true
+      permalink_title: Link para esta seção
+  - pymdownx.arithmatex:
+      generic: true
+  - pymdownx.betterem:
+      smart_enable: all
+  - pymdownx.caret
+  - pymdownx.details
+  - pymdownx.emoji:
+      emoji_generator: !!python/name:material.extensions.emoji.to_svg
+      emoji_index: !!python/name:material.extensions.emoji.twemoji
+  - pymdownx.highlight:
+      anchor_linenums: true
+      line_spans: __span
+      pygments_lang_class: true
+  - pymdownx.inlinehilite
+  - pymdownx.keys
+  - pymdownx.magiclink:
+      normalize_issue_symbols: true
+      repo_url_shorthand: true
+      user: solmaior
+      repo: solmaior
+  - pymdownx.mark
+  - pymdownx.smartsymbols
+  - pymdownx.snippets:
+      check_paths: true
+  - pymdownx.superfences:
+      custom_fences:
+        - name: mermaid
+          class: mermaid
+          format: !!python/name:pymdownx.superfences.fence_code_format
+  - pymdownx.tabbed:
+      alternate_style: true
+      combine_header_slug: true
+      slugify: !!python/object/apply:pymdownx.slugs.slugify
+        kwds:
+          case: lower
+  - pymdownx.tasklist:
+      custom_checkbox: true
+  - pymdownx.tilde
+
+# Navigation
+nav:
+  - Início: index.md
+  - Começando:
+      - Visão Geral: getting-started/overview.md
+      - Instalação: getting-started/installation.md
+      - Primeiros Passos: getting-started/quick-start.md
+      - Migração de Dados: getting-started/migration.md
+  - Guias do Usuário:
+      - Administrador:
+          - Dashboard Administrativo: user-guides/admin/dashboard.md
+          - Configuração da Escola: user-guides/admin/school-setup.md
+          - Gestão de Usuários: user-guides/admin/user-management.md
+          - Gestão de Alunos: user-guides/admin/student-management.md
+          - Gestão Financeira: user-guides/admin/financial-management.md
+          - Relatórios: user-guides/admin/reports.md
+          - Configurações: user-guides/admin/settings.md
+      - Professor:
+          - Portal do Professor: user-guides/teacher/dashboard.md
+          - Gerenciamento de Aulas: user-guides/teacher/lessons.md
+          - Controle de Presença: user-guides/teacher/attendance.md
+          - Avaliação de Alunos: user-guides/teacher/feedback.md
+          - Tarefas e Materiais: user-guides/teacher/materials.md
+          - Calendário: user-guides/teacher/calendar.md
+      - Aluno/Responsável:
+          - Portal do Aluno: user-guides/student/dashboard.md
+          - Visualizar Aulas: user-guides/student/lessons.md
+          - Pagamentos: user-guides/student/payments.md
+          - Materiais: user-guides/student/materials.md
+          - Feedback: user-guides/student/feedback.md
+          - Recitais: user-guides/student/recitals.md
+  - Portal Público:
+      - Visão Geral: public-portal/overview.md
+      - Landing Page: public-portal/landing-page.md
+      - Formulários: public-portal/forms.md
+      - SEO e Marketing: public-portal/seo.md
+  - Documentação Técnica:
+      - API:
+          - Visão Geral: technical/api/overview.md
+          - Autenticação: technical/api/authentication.md
+          - Endpoints: technical/api/endpoints.md
+          - Rate Limiting: technical/api/rate-limiting.md
+          - Webhooks: technical/api/webhooks.md
+      - Banco de Dados:
+          - Schema: technical/database/schema.md
+          - Migrações: technical/database/migrations.md
+          - Índices: technical/database/indexes.md
+          - Performance: technical/database/performance.md
+      - Frontend:
+          - Arquitetura: technical/frontend/architecture.md
+          - Componentes: technical/frontend/components.md
+          - Estilos: technical/frontend/styling.md
+          - JavaScript: technical/frontend/javascript.md
+      - Segurança:
+          - Autenticação: technical/security/authentication.md
+          - Autorização: technical/security/authorization.md
+          - Criptografia: technical/security/encryption.md
+          - Compliance: technical/security/compliance.md
+      - Deploy:
+          - Requisitos: technical/deploy/requirements.md
+          - Instalação: technical/deploy/installation.md
+          - Configuração: technical/deploy/configuration.md
+          - Monitoramento: technical/deploy/monitoring.md
+  - Solução de Problemas:
+      - Problemas Comuns: troubleshooting/common-issues.md
+      - FAQ: troubleshooting/faq.md
+      - Suporte: troubleshooting/support.md
+      - Status do Sistema: troubleshooting/status.md
+  - Sobre:
+      - Changelog: about/changelog.md
+      - Roadmap: about/roadmap.md
+      - Contribuição: about/contributing.md
+      - Licença: about/license.md

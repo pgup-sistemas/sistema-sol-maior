@@ -1,0 +1,195 @@
+{% extends 'base.html' %}
+
+{% block title %}Minhas Aulas - SolMaior{% endblock %}
+
+{% block content %}
+<div class="min-h-screen bg-gray-50">
+    <!-- Header -->
+    <div class="bg-white shadow">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="py-6">
+                <div class="flex items-center justify-between">
+                    <h1 class="text-3xl font-bold text-gray-900">Minhas Aulas</h1>
+                    <a href="{{ url_for('student_portal.dashboard') }}" class="text-blue-600 hover:text-blue-800">
+                        ← Voltar ao Dashboard
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        <!-- Tabs -->
+        <div class="mb-8">
+            <div class="sm:hidden">
+                <label for="tabs" class="sr-only">Selecionar aba</label>
+                <select id="tabs" name="tabs" class="block w-full pl-3 pr-10 py-2 text-base border-gray-300 focus:outline-none focus:ring-blue-500 focus:border-blue-500 sm:text-sm rounded-md">
+                    <option>Próximas Aulas</option>
+                    <option>Aulas Passadas</option>
+                </select>
+            </div>
+            <div class="hidden sm:block">
+                <div class="border-b border-gray-200">
+                    <nav class="-mb-px flex space-x-8" aria-label="Tabs">
+                        <a href="#upcoming" class="tab-button border-blue-500 text-blue-600 whitespace-nowrap py-2 px-1 border-b-2 font-medium text-sm" data-tab="upcoming">
+                            Próximas Aulas
+                        </a>
+                        <a href="#past" class="tab-button border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300 whitespace-nowrap py-2 px-1 border-b-2 font-medium text-sm" data-tab="past">
+                            Aulas Passadas
+                        </a>
+                    </nav>
+                </div>
+            </div>
+        </div>
+
+        <!-- Próximas Aulas -->
+        <div id="upcoming-tab" class="tab-content">
+            <div class="bg-white shadow overflow-hidden sm:rounded-md">
+                <div class="px-4 py-5 sm:px-6 border-b border-gray-200">
+                    <h3 class="text-lg leading-6 font-medium text-gray-900">Próximas Aulas</h3>
+                    <p class="mt-1 max-w-2xl text-sm text-gray-500">Suas aulas agendadas para os próximos dias</p>
+                </div>
+                <ul class="divide-y divide-gray-200">
+                    {% if upcoming_lessons %}
+                        {% for lesson in upcoming_lessons %}
+                        <li class="px-4 py-4 sm:px-6 hover:bg-gray-50">
+                            <div class="flex items-center justify-between">
+                                <div class="flex items-center">
+                                    <div class="flex-shrink-0">
+                                        <div class="w-10 h-10 bg-blue-500 rounded-full flex items-center justify-center">
+                                            <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
+                                            </svg>
+                                        </div>
+                                    </div>
+                                    <div class="ml-4 flex-1">
+                                        <div class="flex items-center justify-between">
+                                            <div>
+                                                <p class="text-sm font-medium text-gray-900">{{ lesson.course_name or 'Aula Particular' }}</p>
+                                                <p class="text-sm text-gray-500">{{ lesson.date.strftime('%d/%m/%Y') }} às {{ lesson.start_time.strftime('%H:%M') }} - {{ lesson.end_time.strftime('%H:%M') }}</p>
+                                                <p class="text-xs text-gray-400">Professor: {{ lesson.teacher_name or 'Não informado' }} | Sala: {{ lesson.room_name or 'Não definida' }}</p>
+                                            </div>
+                                            <div class="flex items-center space-x-4">
+                                                <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium
+                                                    {% if lesson.status == 'scheduled' %}bg-blue-100 text-blue-800
+                                                    {% elif lesson.status == 'confirmed' %}bg-green-100 text-green-800
+                                                    {% elif lesson.status == 'cancelled' %}bg-red-100 text-red-800
+                                                    {% else %}bg-gray-100 text-gray-800{% endif %}">
+                                                    {{ lesson.status.title() }}
+                                                </span>
+                                                {% if lesson.status in ['scheduled', 'confirmed'] %}
+                                                <a href="{{ url_for('student_portal.reschedule', lesson_id=lesson.id) }}" class="text-blue-600 hover:text-blue-800 text-sm font-medium">
+                                                    Remarcar
+                                                </a>
+                                                {% endif %}
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </li>
+                        {% endfor %}
+                    {% else %}
+                        <li class="px-4 py-8 sm:px-6">
+                            <div class="text-center">
+                                <svg class="mx-auto h-12 w-12 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"></path>
+                                </svg>
+                                <h3 class="mt-2 text-sm font-medium text-gray-900">Nenhuma aula agendada</h3>
+                                <p class="mt-1 text-sm text-gray-500">Suas próximas aulas aparecerão aqui quando forem agendadas.</p>
+                            </div>
+                        </li>
+                    {% endif %}
+                </ul>
+            </div>
+        </div>
+
+        <!-- Aulas Passadas -->
+        <div id="past-tab" class="tab-content hidden">
+            <div class="bg-white shadow overflow-hidden sm:rounded-md">
+                <div class="px-4 py-5 sm:px-6 border-b border-gray-200">
+                    <h3 class="text-lg leading-6 font-medium text-gray-900">Aulas Passadas</h3>
+                    <p class="mt-1 max-w-2xl text-sm text-gray-500">Histórico das suas aulas concluídas</p>
+                </div>
+                <ul class="divide-y divide-gray-200">
+                    {% if past_lessons %}
+                        {% for lesson in past_lessons %}
+                        <li class="px-4 py-4 sm:px-6 hover:bg-gray-50">
+                            <div class="flex items-center justify-between">
+                                <div class="flex items-center">
+                                    <div class="flex-shrink-0">
+                                        <div class="w-10 h-10 bg-green-500 rounded-full flex items-center justify-center">
+                                            <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path>
+                                            </svg>
+                                        </div>
+                                    </div>
+                                    <div class="ml-4 flex-1">
+                                        <div class="flex items-center justify-between">
+                                            <div>
+                                                <p class="text-sm font-medium text-gray-900">{{ lesson.course_name or 'Aula Particular' }}</p>
+                                                <p class="text-sm text-gray-500">{{ lesson.date.strftime('%d/%m/%Y') }} às {{ lesson.start_time.strftime('%H:%M') }} - {{ lesson.end_time.strftime('%H:%M') }}</p>
+                                                <p class="text-xs text-gray-400">Professor: {{ lesson.teacher_name or 'Não informado' }} | Sala: {{ lesson.room_name or 'Não definida' }}</p>
+                                                {% if lesson.attendance_status %}
+                                                <p class="text-xs text-gray-400">Presença: <span class="{% if lesson.attendance_status == 'present' %}text-green-600{% elif lesson.attendance_status == 'justified' %}text-yellow-600{% else %}text-red-600{% endif %}">{{ lesson.attendance_status.title() }}</span></p>
+                                                {% endif %}
+                                            </div>
+                                            <div class="flex items-center space-x-2">
+                                                <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-gray-100 text-gray-800">
+                                                    Concluída
+                                                </span>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </li>
+                        {% endfor %}
+                    {% else %}
+                        <li class="px-4 py-8 sm:px-6">
+                            <div class="text-center">
+                                <svg class="mx-auto h-12 w-12 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                                </svg>
+                                <h3 class="mt-2 text-sm font-medium text-gray-900">Nenhuma aula passada</h3>
+                                <p class="mt-1 text-sm text-gray-500">Suas aulas concluídas aparecerão aqui.</p>
+                            </div>
+                        </li>
+                    {% endif %}
+                </ul>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const tabButtons = document.querySelectorAll('.tab-button');
+    const tabContents = document.querySelectorAll('.tab-content');
+
+    tabButtons.forEach(button => {
+        button.addEventListener('click', function(e) {
+            e.preventDefault();
+
+            // Remove active classes
+            tabButtons.forEach(btn => {
+                btn.classList.remove('border-blue-500', 'text-blue-600');
+                btn.classList.add('border-transparent', 'text-gray-500');
+            });
+
+            tabContents.forEach(content => {
+                content.classList.add('hidden');
+            });
+
+            // Add active class to clicked button
+            this.classList.remove('border-transparent', 'text-gray-500');
+            this.classList.add('border-blue-500', 'text-blue-600');
+
+            // Show corresponding content
+            const tabId = this.getAttribute('data-tab') + '-tab';
+            document.getElementById(tabId).classList.remove('hidden');
+        });
+    });
+});
+</script>
+{% endblock %}

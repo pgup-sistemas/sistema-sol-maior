@@ -1,0 +1,205 @@
+{% extends "base.html" %}
+
+{% block title %}Criar Lote de Renovação • Sol Maior{% endblock %}
+
+{% block page_title %}Criar Lote de Renovação{% endblock %}
+
+{% block page_header %}
+<div class="flex items-center justify-between">
+    <h1 class="text-2xl font-semibold text-gray-900">Criar Lote de Renovação</h1>
+    <a href="{{ url_for('renewal_views.list_batches') }}"
+       class="inline-flex items-center px-4 py-2 border border-gray-300 text-sm font-medium rounded-md text-gray-700 bg-white hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary-500">
+        <svg class="-ml-1 mr-2 h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18" />
+        </svg>
+        Voltar
+    </a>
+</div>
+{% endblock %}
+
+{% block content %}
+<div class="max-w-2xl mx-auto">
+    <form method="POST" class="space-y-6">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
+
+        <div class="bg-white shadow rounded-lg">
+            <div class="px-4 py-5 sm:p-6">
+                <div class="grid grid-cols-1 gap-6">
+                    <!-- Basic Information -->
+                    <div>
+                        <h3 class="text-lg font-medium text-gray-900 mb-4">Informações Básicas</h3>
+
+                        <div class="grid grid-cols-1 gap-4">
+                            <div>
+                                <label for="name" class="block text-sm font-medium text-gray-700">Nome do Lote *</label>
+                                <input type="text"
+                                       name="name"
+                                       id="name"
+                                       required
+                                       class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-primary-500 focus:ring-primary-500 sm:text-sm"
+                                       placeholder="Ex: Renovação 2025 - Semestre 1">
+                            </div>
+
+                            <div>
+                                <label for="description" class="block text-sm font-medium text-gray-700">Descrição</label>
+                                <textarea name="description"
+                                          id="description"
+                                          rows="3"
+                                          class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-primary-500 focus:ring-primary-500 sm:text-sm"
+                                          placeholder="Descrição opcional do lote"></textarea>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Renewal Details -->
+                    <div>
+                        <h3 class="text-lg font-medium text-gray-900 mb-4">Detalhes da Renovação</h3>
+
+                        <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                            <div>
+                                <label for="renewal_year" class="block text-sm font-medium text-gray-700">Ano de Renovação *</label>
+                                <input type="number"
+                                       name="renewal_year"
+                                       id="renewal_year"
+                                       required
+                                       min="2020"
+                                       max="2030"
+                                       value="{{ (date.today().year + 1) }}"
+                                       class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-primary-500 focus:ring-primary-500 sm:text-sm">
+                            </div>
+
+                            <div>
+                                <label for="renewal_period" class="block text-sm font-medium text-gray-700">Período *</label>
+                                <select name="renewal_period" id="renewal_period" required class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-primary-500 focus:ring-primary-500 sm:text-sm">
+                                    <option value="annual">Anual</option>
+                                    <option value="semester_1">1º Semestre</option>
+                                    <option value="semester_2">2º Semestre</option>
+                                    <option value="quarter_1">1º Trimestre</option>
+                                    <option value="quarter_2">2º Trimestre</option>
+                                    <option value="quarter_3">3º Trimestre</option>
+                                    <option value="quarter_4">4º Trimestre</option>
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Deadline and Reminders -->
+                    <div>
+                        <h3 class="text-lg font-medium text-gray-900 mb-4">Prazo e Lembretes</h3>
+
+                        <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                            <div>
+                                <label for="deadline_date" class="block text-sm font-medium text-gray-700">Data Limite *</label>
+                                <input type="date"
+                                       name="deadline_date"
+                                       id="deadline_date"
+                                       required
+                                       class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-primary-500 focus:ring-primary-500 sm:text-sm">
+                            </div>
+
+                            <div>
+                                <label for="reminder_days" class="block text-sm font-medium text-gray-700">Dias para Lembrete</label>
+                                <input type="number"
+                                       name="reminder_days"
+                                       id="reminder_days"
+                                       min="0"
+                                       max="60"
+                                       value="7"
+                                       class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-primary-500 focus:ring-primary-500 sm:text-sm">
+                                <p class="mt-1 text-sm text-gray-500">Dias antes do prazo para enviar lembretes automáticos</p>
+                            </div>
+                        </div>
+
+                        <div class="mt-4">
+                            <div class="flex items-start">
+                                <div class="flex items-center h-5">
+                                    <input id="auto_send_reminders"
+                                           name="auto_send_reminders"
+                                           type="checkbox"
+                                           checked
+                                           class="focus:ring-primary-500 h-4 w-4 text-primary-600 border-gray-300 rounded">
+                                </div>
+                                <div class="ml-3 text-sm">
+                                    <label for="auto_send_reminders" class="font-medium text-gray-700">Enviar lembretes automaticamente</label>
+                                    <p class="text-gray-500">Sistema enviará lembretes automaticamente conforme configurado</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Discounts -->
+                    <div>
+                        <h3 class="text-lg font-medium text-gray-900 mb-4">Descontos</h3>
+
+                        <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                            <div>
+                                <label for="base_discount_percentage" class="block text-sm font-medium text-gray-700">Desconto Base (%)</label>
+                                <input type="number"
+                                       name="base_discount_percentage"
+                                       id="base_discount_percentage"
+                                       min="0"
+                                       max="100"
+                                       step="0.01"
+                                       value="0.00"
+                                       class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-primary-500 focus:ring-primary-500 sm:text-sm">
+                            </div>
+
+                            <div class="flex items-center">
+                                <input id="early_bird_enabled"
+                                       name="early_bird_enabled"
+                                       type="checkbox"
+                                       class="focus:ring-primary-500 h-4 w-4 text-primary-600 border-gray-300 rounded">
+                                <label for="early_bird_enabled" class="ml-2 block text-sm text-gray-900">
+                                    Habilitar desconto antecipado
+                                </label>
+                            </div>
+                        </div>
+
+                        <p class="mt-2 text-sm text-gray-500">
+                            O desconto antecipado será aplicado automaticamente baseado nas faixas de desconto configuradas.
+                        </p>
+                    </div>
+
+                    <!-- Notes -->
+                    <div>
+                        <label for="notes" class="block text-sm font-medium text-gray-700">Observações Internas</label>
+                        <textarea name="notes"
+                                  id="notes"
+                                  rows="3"
+                                  class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-primary-500 focus:ring-primary-500 sm:text-sm"
+                                  placeholder="Observações internas sobre este lote"></textarea>
+                    </div>
+                </div>
+            </div>
+
+            <div class="px-4 py-3 bg-gray-50 text-right sm:px-6">
+                <button type="submit"
+                        class="inline-flex items-center px-4 py-2 border border-transparent text-sm font-medium rounded-md text-white bg-primary-600 hover:bg-primary-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary-500">
+                    <svg class="-ml-1 mr-2 h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7" />
+                    </svg>
+                    Criar Lote
+                </button>
+            </div>
+        </div>
+    </form>
+</div>
+
+<script>
+// Set minimum date for deadline (tomorrow)
+document.addEventListener('DOMContentLoaded', function() {
+    const deadlineInput = document.getElementById('deadline_date');
+    const tomorrow = new Date();
+    tomorrow.setDate(tomorrow.getDate() + 1);
+    const minDate = tomorrow.toISOString().split('T')[0];
+    deadlineInput.min = minDate;
+
+    // If no value set, default to 30 days from now
+    if (!deadlineInput.value) {
+        const defaultDate = new Date();
+        defaultDate.setDate(defaultDate.getDate() + 30);
+        deadlineInput.value = defaultDate.toISOString().split('T')[0];
+    }
+});
+</script>
+{% endblock %}

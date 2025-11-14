@@ -1,0 +1,9 @@
+mkdocs==1.5.3
+mkdocs-material==9.5.3
+mkdocs-minify-plugin>=0.3.0
+mkdocs-git-revision-date-localized-plugin>=1.2.0
+mkdocs-markdownextradata-plugin>=0.2.7
+mkdocs-git-committers-plugin-2>=2.2.5
+markdownlint-cli>=0.35.0
+markdown-link-validator>=0.1.0
+pymdown-extensions>=10.0.0

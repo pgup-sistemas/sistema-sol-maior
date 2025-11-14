@@ -1,0 +1,24 @@
+{% macro card(title='', subtitle='', actions='', body='') -%}
+<div class="bg-white rounded-xl shadow-sm border border-gray-200">
+  {% if title or actions %}
+  <div class="px-4 py-3 border-b border-gray-200 flex items-center justify-between">
+    <div>
+      {% if title %}
+      <h2 class="text-base font-semibold text-gray-900">{{ title }}</h2>
+      {% endif %}
+      {% if subtitle %}
+      <p class="mt-0.5 text-sm text-gray-500">{{ subtitle }}</p>
+      {% endif %}
+    </div>
+    {% if actions %}
+    <div class="flex items-center space-x-2">
+      {{ actions|safe }}
+    </div>
+    {% endif %}
+  </div>
+  {% endif %}
+  <div class="px-4 py-4">
+    {{ body|safe }}
+  </div>
+</div>
+{%- endmacro %}

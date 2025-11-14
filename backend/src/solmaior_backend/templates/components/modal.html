@@ -1,0 +1,30 @@
+{% macro modal(id, title='', size='md', body='', footer='') -%}
+<div x-data="{ open: false }" @open-{{ id }}.window="open = true" @close-{{ id }}.window="open = false">
+  <div x-show="open" class="fixed inset-0 z-50 overflow-y-auto" aria-labelledby="{{ id }}-title" role="dialog" aria-modal="true">
+    <div class="flex min-h-screen items-center justify-center px-4">
+      <div class="fixed inset-0 bg-gray-500 bg-opacity-75 transition-opacity"></div>
+      <div x-show="open" x-transition class="relative w-full {{ 'max-w-4xl' if size == 'xl' else 'max-w-2xl' if size == 'lg' else 'max-w-xl' if size == 'md' else 'max-w-md' }} transform overflow-hidden rounded-lg bg-white shadow-xl">
+        <div class="px-6 py-4 border-b border-gray-200 flex items-center justify-between">
+          <h2 class="text-lg font-semibold text-gray-900" id="{{ id }}-title">{{ title }}</h2>
+          <button type="button" class="text-gray-400 hover:text-gray-500" @click="open = false">
+            <span class="sr-only">Fechar</span>
+            <svg class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+            </svg>
+          </button>
+        </div>
+        <div class="px-6 py-4">
+          {{ body|safe }}
+        </div>
+        {% if footer %}
+        <div class="px-6 py-3 bg-gray-50 border-t border-gray-200">
+          <div class="flex justify-end space-x-3">
+            {{ footer|safe }}
+          </div>
+        </div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+{%- endmacro %}

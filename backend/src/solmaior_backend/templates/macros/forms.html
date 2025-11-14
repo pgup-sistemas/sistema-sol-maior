@@ -1,0 +1,141 @@
+{% macro input_field(name, label, value='', type='text', placeholder='', required=false, help_text='', errors=[]) -%}
+  <div class="space-y-1">
+    <label for="{{ name }}" class="block text-sm font-medium text-gray-700">
+      {{ label }}{% if required %}<span class="text-red-500">*</span>{% endif %}
+    </label>
+    <input
+      type="{{ type }}"
+      name="{{ name }}"
+      id="{{ name }}"
+      value="{{ value }}"
+      placeholder="{{ placeholder }}"
+      {% if required %}required{% endif %}
+      class="block w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 shadow-sm focus:border-primary-500 focus:ring-primary-500"
+    >
+    {% if help_text %}
+      <p class="text-xs text-gray-500">{{ help_text }}</p>
+    {% endif %}
+    {% if errors %}
+      <ul class="space-y-1">
+        {% for error in errors %}
+          <li class="text-xs font-medium text-red-600">{{ error }}</li>
+        {% endfor %}
+      </ul>
+    {% endif %}
+  </div>
+{%- endmacro %}
+
+{% macro textarea_field(name, label, value='', rows=4, placeholder='', required=false, help_text='', errors=[]) -%}
+  <div class="space-y-1">
+    <label for="{{ name }}" class="block text-sm font-medium text-gray-700">
+      {{ label }}{% if required %}<span class="text-red-500">*</span>{% endif %}
+    </label>
+    <textarea
+      name="{{ name }}"
+      id="{{ name }}"
+      rows="{{ rows }}"
+      placeholder="{{ placeholder }}"
+      {% if required %}required{% endif %}
+      class="block w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 shadow-sm focus:border-primary-500 focus:ring-primary-500"
+    >{{ value }}</textarea>
+    {% if help_text %}
+      <p class="text-xs text-gray-500">{{ help_text }}</p>
+    {% endif %}
+    {% if errors %}
+      <ul class="space-y-1">
+        {% for error in errors %}
+          <li class="text-xs font-medium text-red-600">{{ error }}</li>
+        {% endfor %}
+      </ul>
+    {% endif %}
+  </div>
+{%- endmacro %}
+
+{% macro select_field(name, label, options, selected='', placeholder='Selecione...', required=false, help_text='', errors=[]) -%}
+  <div class="space-y-1">
+    <label for="{{ name }}" class="block text-sm font-medium text-gray-700">
+      {{ label }}{% if required %}<span class="text-red-500">*</span>{% endif %}
+    </label>
+    <select
+      name="{{ name }}"
+      id="{{ name }}"
+      {% if required %}required{% endif %}
+      class="block w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 shadow-sm focus:border-primary-500 focus:ring-primary-500"
+    >
+      {% if placeholder %}
+        <option value="">{{ placeholder }}</option>
+      {% endif %}
+      {% for option in options %}
+        {% if option is mapping %}
+          <option value="{{ option.value }}" {% if option.value == selected %}selected{% endif %}>{{ option.label }}</option>
+        {% else %}
+          <option value="{{ option }}" {% if option == selected %}selected{% endif %}>{{ option }}</option>
+        {% endif %}
+      {% endfor %}
+    </select>
+    {% if help_text %}
+      <p class="text-xs text-gray-500">{{ help_text }}</p>
+    {% endif %}
+    {% if errors %}
+      <ul class="space-y-1">
+        {% for error in errors %}
+          <li class="text-xs font-medium text-red-600">{{ error }}</li>
+        {% endfor %}
+      </ul>
+    {% endif %}
+  </div>
+{%- endmacro %}
+
+{% macro checkbox_field(name, label, checked=false, help_text='', errors=[]) -%}
+  <div class="space-y-1">
+    <div class="flex items-start">
+      <div class="flex items-center h-5">
+        <input
+          id="{{ name }}"
+          name="{{ name }}"
+          type="checkbox"
+          class="h-4 w-4 rounded border-gray-300 text-primary-600 focus:ring-primary-500"
+          {% if checked %}checked{% endif %}
+        >
+      </div>
+      <div class="ml-3 text-sm">
+        <label for="{{ name }}" class="font-medium text-gray-700">{{ label }}</label>
+        {% if help_text %}
+          <p class="text-xs text-gray-500">{{ help_text }}</p>
+        {% endif %}
+      </div>
+    </div>
+    {% if errors %}
+      <ul class="space-y-1">
+        {% for error in errors %}
+          <li class="text-xs font-medium text-red-600">{{ error }}</li>
+        {% endfor %}
+      </ul>
+    {% endif %}
+  </div>
+{%- endmacro %}
+
+{% macro toggle_field(name, label, checked=false, help_text='', errors=[]) -%}
+  <div class="flex items-center justify-between">
+    <div class="flex flex-col">
+      <span class="text-sm font-medium text-gray-700">{{ label }}</span>
+      {% if help_text %}
+        <span class="text-xs text-gray-500">{{ help_text }}</span>
+      {% endif %}
+      {% if errors %}
+        <ul class="mt-1 space-y-1">
+          {% for error in errors %}
+            <li class="text-xs font-medium text-red-600">{{ error }}</li>
+          {% endfor %}
+        </ul>
+      {% endif %}
+    </div>
+    <label class="inline-flex items-center cursor-pointer">
+      <input type="checkbox" name="{{ name }}" id="{{ name }}" class="sr-only" {% if checked %}checked{% endif %}>
+      <span class="relative inline-block h-6 w-11 rounded-full transition bg-gray-200" x-data="{ checked: {{ 'true' if checked else 'false' }} }" @click="checked = !checked; $refs.checkbox.click()">
+        <input x-ref="checkbox" type="checkbox" class="hidden" {% if checked %}checked{% endif %}>
+        <span class="absolute left-1 top-1 h-4 w-4 rounded-full bg-white transition" :class="{ 'translate-x-5 bg-primary-600': checked, 'translate-x-0 bg-white': !checked }"></span>
+      </span>
+    </label>
+  </div>
+{%- endmacro %}

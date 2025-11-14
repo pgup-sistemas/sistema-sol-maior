@@ -1,0 +1,157 @@
+{% extends "public/base.html" %}
+
+{% block title %}Nossos Professores - Sol Maior{% endblock %}
+
+{% block content %}
+<!-- Page Header -->
+<section class="bg-primary-600 text-white py-16">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div class="text-center">
+            <h1 class="text-4xl font-bold mb-4">Nossos Professores</h1>
+            <p class="text-xl text-blue-100">Conheça nossa equipe de profissionais qualificados e apaixonados por música</p>
+        </div>
+    </div>
+</section>
+
+<!-- Teachers Grid -->
+<section class="py-16 bg-gray-50">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
+            {% for teacher in teachers %}
+            <div class="bg-white rounded-lg shadow-md overflow-hidden hover:shadow-lg transition-shadow fade-in-on-scroll">
+                <!-- Teacher Photo -->
+                <div class="h-64 bg-gradient-to-r from-primary-400 to-primary-600 flex items-center justify-center">
+                    {% if teacher.photo_url %}
+                        <img src="{{ teacher.photo_url }}" alt="{{ teacher.name }}" class="w-full h-full object-cover">
+                    {% else %}
+                        <span class="text-6xl text-white font-bold">{{ teacher.name[0] }}</span>
+                    {% endif %}
+                </div>
+
+                <!-- Teacher Info -->
+                <div class="p-6">
+                    <h3 class="text-xl font-semibold text-gray-900 mb-1">{{ teacher.name }}</h3>
+                    {% if teacher.specialization %}
+                        <p class="text-primary-600 font-medium mb-3">{{ teacher.specialization }}</p>
+                    {% endif %}
+
+                    <!-- Rating -->
+                    <div class="flex items-center mb-4">
+                        {% set rating = teacher_stats[teacher.id].avg_rating %}
+                        {% for i in range(5) %}
+                            {% if i < rating %}
+                                <i class="fas fa-star text-yellow-400"></i>
+                            {% else %}
+                                <i class="far fa-star text-gray-300"></i>
+                            {% endif %}
+                        {% endfor %}
+                        <span class="ml-2 text-sm text-gray-600">
+                            ({{ "%.1f"|format(rating) if rating else "N/A" }})
+                        </span>
+                    </div>
+
+                    <!-- Bio -->
+                    {% if teacher.bio %}
+                        <p class="text-gray-600 mb-4 line-clamp-3">{{ teacher.bio }}</p>
+                    {% endif %}
+
+                    <!-- Stats -->
+                    <div class="grid grid-cols-2 gap-4 mb-4">
+                        <div class="text-center">
+                            <div class="text-2xl font-bold text-primary-600">{{ teacher_stats[teacher.id].course_count }}</div>
+                            <div class="text-sm text-gray-600">Cursos</div>
+                        </div>
+                        <div class="text-center">
+                            <div class="text-2xl font-bold text-primary-600">{{ teacher_stats[teacher.id].student_count }}</div>
+                            <div class="text-sm text-gray-600">Alunos</div>
+                        </div>
+                    </div>
+
+                    <!-- Contact Info -->
+                    <div class="space-y-2 text-sm text-gray-600">
+                        {% if teacher.email %}
+                            <div class="flex items-center">
+                                <i class="fas fa-envelope mr-2 text-primary-600"></i>
+                                <a href="mailto:{{ teacher.email }}" class="hover:text-primary-600">{{ teacher.email }}</a>
+                            </div>
+                        {% endif %}
+                        {% if teacher.phone %}
+                            <div class="flex items-center">
+                                <i class="fas fa-phone mr-2 text-primary-600"></i>
+                                <a href="tel:{{ teacher.phone }}" class="hover:text-primary-600">{{ teacher.phone }}</a>
+                            </div>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+
+        {% if not teachers %}
+            <div class="text-center py-16">
+                <i class="fas fa-users text-6xl text-gray-300 mb-4"></i>
+                <h3 class="text-xl font-semibold text-gray-900 mb-2">Nenhum professor encontrado</h3>
+                <p class="text-gray-600">Entre em contato conosco para mais informações.</p>
+            </div>
+        {% endif %}
+    </div>
+</section>
+
+<!-- Why Choose Our Teachers -->
+<section class="py-16 bg-white">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div class="text-center mb-12">
+            <h2 class="text-3xl font-bold text-gray-900 mb-4">Por que escolher nossos professores?</h2>
+            <p class="text-xl text-gray-600">Profissionais dedicados com anos de experiência</p>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-8">
+            <div class="text-center fade-in-on-scroll">
+                <div class="w-16 h-16 bg-primary-100 rounded-full flex items-center justify-center mx-auto mb-4">
+                    <i class="fas fa-graduation-cap text-2xl text-primary-600"></i>
+                </div>
+                <h3 class="text-xl font-semibold text-gray-900 mb-2">Formação Especializada</h3>
+                <p class="text-gray-600">Professores com formação superior em música e anos de experiência prática.</p>
+            </div>
+
+            <div class="text-center fade-in-on-scroll">
+                <div class="w-16 h-16 bg-primary-100 rounded-full flex items-center justify-center mx-auto mb-4">
+                    <i class="fas fa-heart text-2xl text-primary-600"></i>
+                </div>
+                <h3 class="text-xl font-semibold text-gray-900 mb-2">Paixão pelo Ensino</h3>
+                <p class="text-gray-600">Profissionais apaixonados por música e pelo desenvolvimento de novos talentos.</p>
+            </div>
+
+            <div class="text-center fade-in-on-scroll">
+                <div class="w-16 h-16 bg-primary-100 rounded-full flex items-center justify-center mx-auto mb-4">
+                    <i class="fas fa-users text-2xl text-primary-600"></i>
+                </div>
+                <h3 class="text-xl font-semibold text-gray-900 mb-2">Abordagem Personalizada</h3>
+                <p class="text-gray-600">Cada aluno recebe atenção individualizada para desenvolver seu potencial máximo.</p>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- CTA Section -->
+<section class="py-16 bg-primary-600">
+    <div class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
+        <h2 class="text-3xl font-bold text-white mb-4">Pronto para começar?</h2>
+        <p class="text-xl text-blue-100 mb-8">
+            Agende uma aula experimental gratuita com um de nossos professores.
+        </p>
+        <a href="#trial-lesson" class="inline-flex items-center px-8 py-4 bg-white text-primary-600 font-semibold rounded-lg hover:bg-gray-50 transition-colors">
+            <i class="fas fa-calendar-check mr-2"></i>
+            Agendar Aula Experimental
+        </a>
+    </div>
+</section>
+
+<!-- Trial Lesson Form (Hidden) -->
+<div id="trial-lesson" class="hidden">
+    <form action="{{ url_for('public.trial_lesson') }}" method="POST">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
+        <!-- Form content will be shown in modal -->
+    </form>
+</div>
+{% endblock %}

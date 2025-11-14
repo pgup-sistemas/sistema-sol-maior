@@ -1,0 +1,186 @@
+{% extends 'base.html' %}
+
+{% block title %}Materiais de Estudo - SolMaior{% endblock %}
+
+{% block content %}
+<div class="min-h-screen bg-gray-50">
+    <!-- Header -->
+    <div class="bg-white shadow">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="py-6">
+                <div class="flex items-center justify-between">
+                    <h1 class="text-3xl font-bold text-gray-900">Materiais de Estudo</h1>
+                    <a href="{{ url_for('student_portal.dashboard') }}" class="text-blue-600 hover:text-blue-800">
+                        ← Voltar ao Dashboard
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        <!-- Search and Filters -->
+        <div class="bg-white shadow rounded-lg mb-8">
+            <div class="px-6 py-4 border-b border-gray-200">
+                <h3 class="text-lg font-medium text-gray-900">Buscar Materiais</h3>
+            </div>
+            <div class="p-6">
+                <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
+                    <div>
+                        <label for="search" class="block text-sm font-medium text-gray-700">Buscar</label>
+                        <input type="text" id="search" name="search" class="mt-1 block w-full border-gray-300 rounded-md shadow-sm focus:ring-blue-500 focus:border-blue-500 sm:text-sm" placeholder="Título, descrição...">
+                    </div>
+                    <div>
+                        <label for="category" class="block text-sm font-medium text-gray-700">Categoria</label>
+                        <select id="category" name="category" class="mt-1 block w-full border-gray-300 rounded-md shadow-sm focus:ring-blue-500 focus:border-blue-500 sm:text-sm">
+                            <option value="">Todas as categorias</option>
+                            <option value="sheet_music">Partituras</option>
+                            <option value="exercise">Exercícios</option>
+                            <option value="theory">Teoria</option>
+                            <option value="video">Vídeos</option>
+                            <option value="audio">Áudios</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label for="type" class="block text-sm font-medium text-gray-700">Tipo</label>
+                        <select id="type" name="type" class="mt-1 block w-full border-gray-300 rounded-md shadow-sm focus:ring-blue-500 focus:border-blue-500 sm:text-sm">
+                            <option value="">Todos os tipos</option>
+                            <option value="free">Gratuitos</option>
+                            <option value="paid">Pagos</option>
+                        </select>
+                    </div>
+                    <div class="flex items-end">
+                        <button type="button" class="w-full bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-md text-sm font-medium">
+                            Buscar
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Materials Grid -->
+        {% if materials %}
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            {% for material in materials %}
+            <div class="bg-white overflow-hidden shadow rounded-lg hover:shadow-lg transition-shadow duration-200">
+                <div class="aspect-w-16 aspect-h-9 bg-gray-200 relative">
+                    {% if material.thumbnail_url %}
+                    <img class="w-full h-48 object-cover" src="{{ material.thumbnail_url }}" alt="{{ material.title }}">
+                    {% else %}
+                    <div class="w-full h-48 bg-gradient-to-br from-blue-400 to-blue-600 flex items-center justify-center">
+                        <svg class="w-16 h-16 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            {% if material.category == 'sheet_music' %}
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
+                            {% elif material.category == 'video' %}
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 10l4.553-2.276A1 1 0 0121 8.618v6.764a1 1 0 01-1.447.894L15 14M5 18h8a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z"></path>
+                            {% elif material.category == 'audio' %}
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19V6l12-3v13M9 19c0 1.105-1.343 2-3 2s-3-.895-3-2 1.343-2 3-2zm12-3c0 1.105-1.343 2-3 2s-3-.895-3-2 1.343-2 3-2zm-3-8l-6 2m0 0l6-2m-6 2V4a2 2 0 012-2h2a2 2 0 012 2v5m-6 2l6-2"></path>
+                            {% else %}
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.746 0 3.332.477 4.5 1.253v13C19.832 18.477 18.246 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"></path>
+                            {% endif %}
+                        </svg>
+                    </div>
+                    {% endif %}
+
+                    <!-- Price Badge -->
+                    {% if material.is_paid %}
+                    <div class="absolute top-2 right-2 bg-yellow-400 text-yellow-900 px-2 py-1 rounded-full text-xs font-medium">
+                        R$ {{ "%.2f"|format(material.price) }}
+                    </div>
+                    {% else %}
+                    <div class="absolute top-2 right-2 bg-green-500 text-white px-2 py-1 rounded-full text-xs font-medium">
+                        Gratuito
+                    </div>
+                    {% endif %}
+                </div>
+
+                <div class="p-6">
+                    <div class="flex items-center justify-between mb-2">
+                        <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium
+                            {% if material.category == 'sheet_music' %}bg-blue-100 text-blue-800
+                            {% elif material.category == 'exercise' %}bg-green-100 text-green-800
+                            {% elif material.category == 'theory' %}bg-purple-100 text-purple-800
+                            {% elif material.category == 'video' %}bg-red-100 text-red-800
+                            {% elif material.category == 'audio' %}bg-orange-100 text-orange-800
+                            {% else %}bg-gray-100 text-gray-800{% endif %}">
+                            {% if material.category == 'sheet_music' %}Partitura
+                            {% elif material.category == 'exercise' %}Exercício
+                            {% elif material.category == 'theory' %}Teoria
+                            {% elif material.category == 'video' %}Vídeo
+                            {% elif material.category == 'audio' %}Áudio
+                            {% else %}{{ material.category.title() }}{% endif %}
+                        </span>
+                        <span class="text-sm text-gray-500">{{ material.download_count }} downloads</span>
+                    </div>
+
+                    <h3 class="text-lg font-medium text-gray-900 mb-2">{{ material.title }}</h3>
+
+                    {% if material.description %}
+                    <p class="text-sm text-gray-600 mb-4 line-clamp-3">{{ material.description }}</p>
+                    {% endif %}
+
+                    <div class="flex items-center justify-between">
+                        <div class="text-sm text-gray-500">
+                            Por {{ material.uploaded_by_name or 'Professor' }}
+                        </div>
+                        <button class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-md text-sm font-medium transition-colors duration-200
+                            {% if material.is_paid and not material.has_purchased %}opacity-50 cursor-not-allowed{% endif %}"
+                            {% if material.is_paid and not material.has_purchased %}disabled{% endif %}>
+                            {% if material.is_paid and not material.has_purchased %}
+                                Comprar
+                            {% else %}
+                                Baixar
+                            {% endif %}
+                        </button>
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+        {% else %}
+        <div class="bg-white shadow rounded-lg">
+            <div class="px-4 py-8 sm:px-6">
+                <div class="text-center">
+                    <svg class="mx-auto h-12 w-12 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.746 0 3.332.477 4.5 1.253v13C19.832 18.477 18.246 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"></path>
+                    </svg>
+                    <h3 class="mt-2 text-sm font-medium text-gray-900">Nenhum material encontrado</h3>
+                    <p class="mt-1 text-sm text-gray-500">Materiais de estudo aparecerão aqui quando forem publicados pelos professores.</p>
+                </div>
+            </div>
+        </div>
+        {% endif %}
+
+        <!-- Info Section -->
+        <div class="mt-8 bg-blue-50 border border-blue-200 rounded-md p-4">
+            <div class="flex">
+                <div class="flex-shrink-0">
+                    <svg class="h-5 w-5 text-blue-400" fill="currentColor" viewBox="0 0 20 20">
+                        <path fill-rule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7-4a1 1 0 11-2 0 1 1 0 012 0zM9 9a1 1 0 000 2v3a1 1 0 001 1h1a1 1 0 100-2v-3a1 1 0 00-1-1H9z" clip-rule="evenodd"></path>
+                    </svg>
+                </div>
+                <div class="ml-3">
+                    <h3 class="text-sm font-medium text-blue-800">Sobre os Materiais</h3>
+                    <div class="mt-2 text-sm text-blue-700">
+                        <ul class="list-disc list-inside space-y-1">
+                            <li>Materiais gratuitos podem ser baixados imediatamente</li>
+                            <li>Materiais pagos precisam ser adquiridos antes do download</li>
+                            <li>Todos os materiais são verificados pelos professores</li>
+                            <li>Use os filtros para encontrar o que precisa rapidamente</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+.line-clamp-3 {
+    display: -webkit-box;
+    -webkit-line-clamp: 3;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+}
+</style>
+{% endblock %}
